@@ -18,6 +18,7 @@ import { Bump, Construction, PopAt, PopIn, useBuildPhase } from './anim';
 import { Part } from './parts';
 import { CleanBadge, UpgradeBadge } from './Badge';
 import Bed from './Beds';
+import Details from './Details';
 import EXTERIORS from './exteriors';
 import { ROOM_COLORS, RoomInterior } from './RoomFurniture';
 import Grounds from './exteriors/Grounds';
@@ -568,6 +569,7 @@ export default function Hotel() {
       <PopAt at={[10, 9.6]} delay={1.1} drop={1.5}><Reception /></PopAt>
       <PopAt at={[7, 5.3]} delay={1.25} drop={1.5}><Bar Ext={Ext} /></PopAt>
       <PopAt at={[6.5, 10]} delay={1.4}><Lounge Ext={Ext} /></PopAt>
+      <PopAt at={[6.5, 9]} delay={1.5}><Details /></PopAt>
       <Part id="outside" kind="auto"><Ext.Outside wing={depth} /></Part>
       <Part id="grounds" kind="auto"><Grounds wing={depth} /></Part>
       <Part id="street" kind="auto"><Street /></Part>

@@ -142,24 +142,30 @@ export function drawPuddle(c, v, x, z, col) {
 
 // ─── money labels ────────────────────────────────────────────────────────────
 
-export function drawMoney(c, v, font, f, label) {
+export function drawMoney(c, v, font, f, label, ev) {
   const [sx, sy] = toScreen(v, f.pos[0], f.pos[1], 1.6 + f.t * 1.4);
   const pop = f.t < 0.2 ? 1 + 2.4 * Math.pow(f.t / 0.2 - 1, 3) + 1.4 * Math.pow(f.t / 0.2 - 1, 2) : 1;
   const alpha = f.t > 0.85 ? Math.max(0, 1 - (f.t - 0.85) / 0.35) : 1;
   const tip = f.kind === 'tip';
+  const event = f.kind === 'event';
   c.save();
   c.translate(sx, sy);
-  c.scale(pop * (tip ? 1.25 : 1), pop * (tip ? 1.25 : 1));
-  // green bill icon
-  c.drawRRect(Skia.RRectXY(Skia.XYWHRect(-30, -11, 22, 14), 3, 3), color(fill, '#2a8a4a', alpha));
-  c.drawRRect(Skia.RRectXY(Skia.XYWHRect(-29, -10, 20, 12), 2, 2), color(fill, '#3fce6a', alpha));
-  circle(c, -19, -4, 3.2, '#e8fff0', alpha);
+  c.scale(pop * (tip || event ? 1.25 : 1), pop * (tip || event ? 1.25 : 1));
+  if (event) {
+    circle(c, -19, -4, 10, OUTLINE, alpha);
+    circle(c, -19, -4, 8, ev?.color ?? '#f6c85e', alpha);
+  } else {
+    // green bill icon
+    c.drawRRect(Skia.RRectXY(Skia.XYWHRect(-30, -11, 22, 14), 3, 3), color(fill, '#2a8a4a', alpha));
+    c.drawRRect(Skia.RRectXY(Skia.XYWHRect(-29, -10, 20, 12), 2, 2), color(fill, '#3fce6a', alpha));
+    circle(c, -19, -4, 3.2, '#e8fff0', alpha);
+  }
   if (font) {
     textStroke.setStrokeWidth(4);
-    textStroke.setColor(Skia.Color('#123a22'));
+    textStroke.setColor(Skia.Color(event ? OUTLINE : '#123a22'));
     textStroke.setAlphaf(alpha);
     c.drawText(label, -4, 2, textStroke, font);
-    textFill.setColor(Skia.Color(tip ? '#ffd84a' : '#7dff9a'));
+    textFill.setColor(Skia.Color(event ? (ev?.color ?? '#f6c85e') : tip ? '#ffd84a' : '#7dff9a'));
     textFill.setAlphaf(alpha);
     c.drawText(label, -4, 2, textFill, font);
   }
@@ -229,4 +235,81 @@ export function stepBurst(c, v, b, now, dt) {
     }
   }
   return true;
+}
+
+// ─── live-event collectibles ─────────────────────────────────────────────────
+/** Bobbing, glowing collectible (moon coin, pumpkin, lantern, potion). */
+export function drawCollectible(c, v, it, now, ev) {
+  const pop = Math.min(1, it.t / 0.35);
+  const s = (pop < 1 ? 1 + 2.4 * Math.pow(pop - 1, 3) + 1.4 * Math.pow(pop - 1, 2) : 1) * 1.0;
+  const hover = 0.55 + Math.sin(now * 3 + it.id) * 0.12;
+  const [gx, gy] = toScreen(v, it.pos[0], it.pos[1], 0);
+  const [x, y] = toScreen(v, it.pos[0], it.pos[1], hover);
+  const r = 15 * s;
+  // floor shadow + glow
+  c.save();
+  c.translate(gx, gy);
+  c.scale(1, 0.45);
+  circle(c, 0, 0, r * 0.9, '#000000', 0.18);
+  c.restore();
+  circle(c, x, y, r * 1.9, ev.color, 0.18 + Math.sin(now * 5 + it.id) * 0.06);
+  circle(c, x, y, r * 1.3, ev.color, 0.22);
+  switch (it.kind) {
+    case 'pumpkin':
+      circle(c, x, y + r * 0.1, r * 1.02, OUTLINE);
+      circle(c, x - r * 0.35, y + r * 0.12, r * 0.62, '#f49a62');
+      circle(c, x + r * 0.35, y + r * 0.12, r * 0.62, '#f49a62');
+      circle(c, x, y + r * 0.08, r * 0.7, '#f8ae76');
+      rect(c, x, y - r * 0.85, r * 0.18, r * 0.36, '#5a8a3a');
+      tri(c, x - r * 0.3, y - r * 0.02, r * 0.17, Math.PI / 2, '#fff1a0');
+      tri(c, x + r * 0.3, y - r * 0.02, r * 0.17, Math.PI / 2, '#fff1a0');
+      rect(c, x, y + r * 0.42, r * 0.6, r * 0.12, '#fff1a0');
+      break;
+    case 'lantern':
+      c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - r * 0.62, y - r * 0.8, r * 1.24, r * 1.6), r * 0.3, r * 0.3), color(fill, OUTLINE));
+      c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - r * 0.5, y - r * 0.68, r, r * 1.36), r * 0.25, r * 0.25), color(fill, '#a8a0f0'));
+      circle(c, x, y, r * 0.36, '#fff6c0');
+      rect(c, x, y - r * 0.92, r * 0.5, r * 0.16, OUTLINE);
+      break;
+    case 'bottle':
+      circle(c, x, y + r * 0.25, r * 0.78, OUTLINE);
+      rect(c, x, y - r * 0.55, r * 0.46, r * 0.8, OUTLINE);
+      circle(c, x, y + r * 0.25, r * 0.64, '#f07a8e');
+      rect(c, x, y - r * 0.5, r * 0.3, r * 0.66, '#ffd8e0');
+      circle(c, x - r * 0.2, y + r * 0.1, r * 0.14, '#ffffff', 0.7);
+      break;
+    default: // moon coin
+      circle(c, x, y, r * 1.0, OUTLINE);
+      circle(c, x, y, r * 0.86, '#f6c85e');
+      circle(c, x, y, r * 0.64, '#fbe08e');
+      circle(c, x + r * 0.22, y - r * 0.12, r * 0.38, '#f6c85e');
+      break;
+  }
+  // sparkle
+  const k = (now * 1.6 + it.id * 0.37) % 1;
+  if (k < 0.3) {
+    const a = 1 - k / 0.3;
+    rect(c, x + r * 0.8, y - r * 0.8, r * 0.12, r * 0.6 * a, '#ffffff');
+    rect(c, x + r * 0.8, y - r * 0.8, r * 0.6 * a, r * 0.12, '#ffffff');
+  }
+}
+
+/** Event decoration in the sky: the full moon, a parade glow or the blood moon. */
+export function drawEventSky(c, W, H, ev, now) {
+  if (ev.id === 'vollmond' || ev.id === 'happyhour') {
+    const x = W * 0.78, y = H * 0.2, r = Math.min(W, H) * 0.09;
+    const col = ev.id === 'vollmond' ? '#fff4c8' : '#ffb0bc';
+    circle(c, x, y, r * 2.2, col, 0.12);
+    circle(c, x, y, r * 1.5, col, 0.18);
+    circle(c, x, y, r, col);
+    circle(c, x - r * 0.3, y - r * 0.2, r * 0.18, '#000000', 0.06);
+    circle(c, x + r * 0.25, y + r * 0.3, r * 0.12, '#000000', 0.06);
+  }
+  // twinkling stars for every event
+  for (let i = 0; i < 18; i++) {
+    const x = ((i * 97) % 100) / 100 * W;
+    const y = ((i * 53) % 37) / 100 * H;
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(now * 1.3 + i));
+    circle(c, x, y, 1.6 + (i % 3), '#ffffff', 0.5 * tw);
+  }
 }

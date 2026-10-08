@@ -17,6 +17,7 @@ import {
   TIP_MULT, TIP_SECONDS, ZOMBIE_SPEED, autoCheckinSeconds, barStools, drinkPrice, roomPrice,
   spawnInterval, staffSpeed, starsFor,
 } from './config';
+import { ITEM_POINTS, PAY_POINTS, currentEvent } from './events';
 import { getGuestDef, getHotel } from './hotels';
 import useHotel from './store';
 
@@ -44,6 +45,9 @@ export const sim = {
   cleaner:    freshCleaner(),
   barkeeper:  { serving: null },
   spawnTimer: 1.5,
+  /** live-event collectibles lying around: [{ id, pos, t }] */
+  items:      [],
+  itemTimer:  4,
   clock:      0,
   nextId:     1,
 };
@@ -77,6 +81,8 @@ function resetFor(hotelId) {
   sim.cleaner = freshCleaner();
   sim.barkeeper = { serving: null };
   sim.spawnTimer = 1;
+  sim.items = [];
+  sim.itemTimer = 3;
   syncLists();
   syncRooms();
 }
@@ -126,6 +132,7 @@ function pay(g, amount, def) {
   const store = useHotel.getState();
   const base = amount * getGuestDef(def, g.type).mult;
   const gain = store.earn(base);
+  store.eventAdd(PAY_POINTS);
   addFx(g.pos, gain);
   if (!g.tip && Math.random() < store.tipChance()) {
     g.tip = { amount: base * TIP_MULT, timer: TIP_SECONDS };
@@ -223,7 +230,7 @@ function finishCheckin(g) {
 
 function updateGuest(g, dt, def, hs) {
   // pop in after spawning, shrink away on the way out through the garden
-  const target = g.state === 'leave' && g.pos[1] > 19.5 ? 0 : 1;
+  const target = g.state === 'leave' && g.pos[1] > 16.4 ? 0 : 1;
   g.alpha += Math.sign(target - g.alpha) * Math.min(Math.abs(target - g.alpha), dt * 2.5);
 
   if (g.tip) {
@@ -418,6 +425,20 @@ function stepOnce(dt) {
 
   store.passiveTick(dt);
 
+  // live event: drop a collectible somewhere in the public areas now and then
+  sim.itemTimer -= dt;
+  for (const it of sim.items) it.t += dt;
+  if (sim.itemTimer <= 0) {
+    const ev = currentEvent();
+    sim.itemTimer = 9 + Math.random() * 6;
+    if (sim.items.length < (ev.items ?? 1) + 1) {
+      const spot = ITEM_SPOTS[Math.floor(Math.random() * ITEM_SPOTS.length)];
+      if (!sim.items.some(it => it.pos[0] === spot[0] && it.pos[1] === spot[1])) {
+        sim.items.push({ id: sim.nextId++, pos: spot, t: 0, kind: ev.item });
+        useSim.setState({ itemCount: sim.items.length });
+      }
+    }
+  }
   sim.spawnTimer -= dt;
   if (sim.spawnTimer <= 0) {
     sim.spawnTimer = spawnInterval(hs.receptionLevel) * (1 - Math.min(0.5, store.bonus('spawn')));
@@ -468,6 +489,23 @@ export function tapGuest(id) {
   }
   return false;
 }
+
+/** Player taps a live-event collectible. */
+export function collectItem(id) {
+  const i = sim.items.findIndex(it => it.id === id);
+  if (i < 0) return null;
+  const [it] = sim.items.splice(i, 1);
+  useHotel.getState().eventAdd(ITEM_POINTS);
+  addFx(it.pos, ITEM_POINTS, 'event');
+  useSim.setState({ itemCount: sim.items.length });
+  return it;
+}
+
+/** Spots in the lobby, lounge, bar and garden where collectibles appear. */
+const ITEM_SPOTS = [
+  [6.2, 8.4], [8.0, 10.2], [4.9, 10.2], [10.6, 7.6], [7.9, 7.6], [5.4, 4.0], [9.4, 4.0],
+  [3.6, 8.6], [12.9, 15.4], [3.4, 13.6], [7.2, 13.6], [10.9, 15.4],
+];
 
 /** Player taps a dirty room. */
 export function tapRoom(r) {

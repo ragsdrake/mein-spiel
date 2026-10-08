@@ -18,8 +18,9 @@ const { chromium } = require('playwright');
   jobs.push(['1', 'open', `${hotel}-doors.glb`]);
   jobs.push(['1', 'chars', `${hotel}-chars.glb`]);
   if (process.env.ONLY === 'chars') jobs = jobs.slice(-1);
-  for (const [level, doors, name] of jobs) {
-    const q = doors === 'chars' ? 'chars=1' : `doors=${doors}`;
+  if (process.env.ONLY === 'comic') jobs = [1, 2, 3, 4].map(n => ['0', 'comic', `comic-${n}.glb`, n]);
+  for (const [level, doors, name, panel] of jobs) {
+    const q = doors === 'chars' ? 'chars=1' : doors === 'comic' ? `comic=${panel}` : `doors=${doors}`;
     await page.goto(`http://localhost:8081/export?hotel=${hotel}&level=${level}&${q}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__exportReady, null, { timeout: 180000 });
     await page.waitForTimeout(1200);

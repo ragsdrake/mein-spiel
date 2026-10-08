@@ -22,6 +22,7 @@ import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import { showRewardedAd } from '../../game/ads';
 import { QUALITY } from '../../game/quality';
+import { EventTab } from './Events';
 import GameButton from './GameButton';
 import { C, GRAD } from './theme';
 import Txt from './Txt';
@@ -36,6 +37,7 @@ export const SHEETS = {
   guests:   { title: 'Gäste',     icon: 'ghost' },
   shop:     { title: 'Kristall-Shop', icon: 'diamond-stone' },
   settings: { title: 'Einstellungen', icon: 'cog' },
+  event:    { title: 'Live-Event', icon: 'star-four-points' },
 };
 
 const EFFECT_TEXT = {
@@ -448,7 +450,7 @@ function SettingsTab() {
 
 const TAB_VIEWS = {
   rooms: RoomsTab, ops: OpsTab, staff: StaffTab, quests: QuestsTab, hotels: HotelsTab,
-  guests: GuestsTab, shop: ShopTab, settings: SettingsTab,
+  guests: GuestsTab, shop: ShopTab, settings: SettingsTab, event: EventTab,
 };
 
 export default function BuildSheet() {

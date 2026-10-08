@@ -4,11 +4,11 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { Flame } from '../Props';
 import { Ball, Blob, Box, Cone, Cyl, M, RimM, Rock, Sprite, rand } from '../primitives';
-import { Floaty, GardenPath, Ground, PoleTorch } from './common';
+import { Floaty, Ground } from './common';
 
 const ICE = () => RimM('#bfe8ff', '#6fdcff', { strength: 1.1, intensity: 0.2, rough: 0.15 });
 const ICE_CLEAR = () => RimM('#d8f4ff', '#8fe8ff', { strength: 1.4, intensity: 0.25, opacity: 0.75, rough: 0.1 });
-const SNOW = () => M('#b8cce4');
+const SNOW = () => M('#f4f8fd');
 
 function Spire({ p, h = 6, rad = 0.8, tilt = 0 }) {
   return (
@@ -49,41 +49,30 @@ function Igloo({ p, r = 0, s = 1 }) {
   );
 }
 
-function FrozenLake() {
-  return (
-    <mesh position={[3.5, -0.48, 16]} rotation={[-Math.PI / 2, 0, 0]}
-      material={M('#7fc8f0', { rough: 0.05, metal: 0.5, emissive: '#2a6a9a', intensity: 0.25, tx: 'ice', rx: 3, ry: 2 })}>
-      <circleGeometry args={[3.2, 16]} />
-    </mesh>
-  );
-}
 
 function Outside({ wing = 0 }) {
+  const rx = wing ? 21.4 : 15.4;
   return (
     <group>
       <Ground />
-      <GardenPath />
-      <Spire p={[-3, -0.5, -3]} h={11} rad={1.6} />
-      <Spire p={[-1, -0.5, -5]} h={7} rad={1} tilt={0.1} />
-      <Spire p={[6, -0.5, -4.5]} h={9} rad={1.2} tilt={-0.05} />
-      <Spire p={[16.5, -0.5, -3]} h={8} rad={1.3} tilt={0.08} />
-      <Spire p={[-4, -0.5, 7]} h={6} rad={1} tilt={-0.1} />
-      {/* snow hills — kept well outside the building footprint */}
-      {[[-9, 4, [5, 3, 8]], [wing ? 27.5 : 23, 8, [5, 2.5, 8]], [6, -15, [11, 4, 5]]].map(([x, z, sc], i) => (
-        <Rock key={i} p={[x, -1.4, z]} rad={1} sc={sc} mat={SNOW()} detail={1} />
-      ))}
-      <Pine p={wing ? [22.2, -0.5, 6.5] : [16.6, -0.5, 7]} s={1.2} />
-      <Pine p={wing ? [21.4, -0.5, 12.2] : [17.4, -0.5, 11]} s={0.9} />
-      <Pine p={[0, -0.5, 20]} s={1.3} />
-      <Pine p={[9.5, -0.5, 20]} s={1} />
-      <Pine p={[17, -0.5, 17]} s={1.4} />
-      <Igloo p={wing ? [22.8, -0.5, 2.4] : [16.8, -0.5, 2.8]} r={-1.2} />
-      <FrozenLake />
-      {Array.from({ length: 8 }, (_, i) => (
-        <Rock key={`d${i}`} p={[rand(i) * 16, -0.55, 13 + rand(i + 9) * 6]} rad={0.6} sc={[1.6, 0.35, 1]} mat={SNOW()} />
-      ))}
-      <PoleTorch p={[11.2, -0.5, 14.5]} />
-      <PoleTorch p={[14.6, -0.5, 14.5]} />
+      {/* ice spires on the back corners */}
+      <Spire p={[-1.2, -0.5, -1.2]} h={8} rad={1.0} />
+      <Spire p={[rx, -0.5, -1.2]} h={6} rad={0.9} tilt={0.08} />
+      <Spire p={[7, -0.5, -1.6]} h={5} rad={0.7} tilt={-0.05} />
+      {/* left strip: pines and snow drifts */}
+      <Pine p={[-1.3, -0.5, 2.4]} s={0.9} />
+      <Rock p={[-1.3, -0.55, 5.0]} rad={0.6} sc={[1.6, 0.4, 1]} mat={SNOW()} />
+      <Pine p={[-1.3, -0.5, 7.6]} s={1.1} />
+      <Rock p={[-1.3, -0.55, 10.4]} rad={0.6} sc={[1.6, 0.4, 1]} mat={SNOW()} />
+      <Pine p={[-1.2, -0.5, 14.6]} s={0.8} />
+      {/* front garden gaps */}
+      <Rock p={[3.4, -0.55, 15.4]} rad={0.5} sc={[1.4, 0.4, 1]} mat={SNOW()} />
+      <Pine p={[7.2, -0.5, 15.5]} s={0.6} />
+      <Rock p={[10.9, -0.55, 14.2]} rad={0.5} sc={[1.4, 0.4, 1]} mat={SNOW()} />
+      {/* right strip: igloo and pines */}
+      <Igloo p={[rx, -0.5, 4.4]} r={-1.4} />
+      <Pine p={[rx, -0.5, 8.4]} s={1.0} />
+      <Pine p={[rx + 0.3, -0.5, 10.8]} s={0.7} />
     </group>
   );
 }

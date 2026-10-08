@@ -157,21 +157,28 @@ export const WING = { x0: 14, x1: 20, hallX: 16.1 };
 export const wingDepth = (roomCount) => (roomCount > 8 ? 10.5 : roomCount > 6 ? 4.8 : 0);
 
 export const P = {
-  spawn:       [12.6, 21],
+  spawn:       [12.6, 17.1],
   door:        [12.6, 12.2],
   queue:       [[11, 9.8], [11.6, 10.7], [12.2, 11.5], [12.6, 12.6]],
   afterDesk:   [11.6, 8.2],
   corridorE:   [11.6, 3.9],
   corridorW:   [3.9, 3.9],
   stools:      [[8.6, 6.2], [7.4, 6.2], [6.2, 6.2], [5, 6.2]],
-  exit:        [13.4, 21],
+  exit:        [13.4, 17.1],
   reception:   [9.2, 9.6],
   bar:         [6.8, 4.5],
   cleanerIdle: [2.9, 10.2],
 };
 
-/** Garden spots where the three attractions of a hotel appear. */
-export const ATTRACTION_SPOTS = [[16.2, 9.5], [3.2, 15.4], [8.4, 16.2]];
-/** …moved out of the way of a full east wing */
-export const attractionSpots = (roomCount) =>
-  (wingDepth(roomCount) > 8 ? [[18, 14], ATTRACTION_SPOTS[1], ATTRACTION_SPOTS[2]] : ATTRACTION_SPOTS);
+/** Front-garden spots where the three attractions of a hotel appear. */
+export const ATTRACTION_SPOTS = [[1.5, 14.7], [5.3, 14.7], [9.1, 14.7]];
+export const attractionSpots = () => ATTRACTION_SPOTS;
+
+/**
+ * The hotel stands on a toy-like diorama base: building, a narrow strip of
+ * garden around it, a front garden and a short street. Nothing beyond it.
+ */
+export const STREET = { walk: 16.6, road: 17.6, far: 20.0 };
+export const diorama = (roomCount) => ({
+  x0: -2.4, x1: wingDepth(roomCount) > 0 ? 22.6 : 16.6, z0: -2.4, z1: 20.4,
+});

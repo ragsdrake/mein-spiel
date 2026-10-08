@@ -94,12 +94,12 @@ def setup_render(samples=64, transparent=True):
 
 
 def setup_lights(palette):
-    """Moonlight key + dim night sky; windows, candles and pumpkins emit the rest."""
+    """Soft key light (wide angle = soft shadows) + bright pastel sky fill."""
     sc = bpy.context.scene
     sun_data = bpy.data.lights.new('Moon', 'SUN')
     sun_data.energy = palette.get('moon_energy', 1.6)
     sun_data.color = hex_lin(palette.get('key', '#c8c8ff'))
-    sun_data.angle = math.radians(14)
+    sun_data.angle = math.radians(palette.get('angle', 14))
     sun = bpy.data.objects.new('Moon', sun_data)
     sc.collection.objects.link(sun)
     sun.rotation_euler = (math.radians(38), math.radians(-12), math.radians(-58))

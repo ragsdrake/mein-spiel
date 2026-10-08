@@ -17,6 +17,7 @@ import { questDone } from '../../game/quests';
 import { useSim } from '../../game/sim';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
+import { EventBanner } from './Events';
 import { FONT } from './theme';
 
 const PANEL = 'rgba(20, 28, 60, 0.72)';
@@ -123,6 +124,7 @@ export default function TopBar() {
               </View>
             )}
           </View>
+          <EventBanner />
         </View>
 
         <View style={styles.rightCol} pointerEvents="box-none">

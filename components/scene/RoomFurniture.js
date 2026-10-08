@@ -10,15 +10,15 @@ import { Part } from './parts';
 import { Candelabra, Candle, GOLD, Painting } from './Props';
 import { Ball, Box, Cyl, M, Rock } from './primitives';
 
-/** Dark jewel-tone wallpaper, a glowing accent and a rug colour per room. */
+/** Pastel wallpaper, a stronger accent and a rug colour per room. */
 export const ROOM_COLORS = [
-  { paper: '#5a3a6e', accent: '#ff7a1a', rug: '#8a3a1e' },
-  { paper: '#2c5456', accent: '#5ae0a0', rug: '#1e6a52' },
-  { paper: '#62283a', accent: '#ff4a62', rug: '#8a1e34' },
-  { paper: '#46502a', accent: '#c8f05a', rug: '#5a6a1e' },
-  { paper: '#2c386a', accent: '#8aa8ff', rug: '#34428a' },
-  { paper: '#643a22', accent: '#ffb03a', rug: '#8a541e' },
-]
+  { paper: '#d8c4f0', accent: '#f49a62', rug: '#c2a6e6' },
+  { paper: '#bfe6d8', accent: '#5cc6a0', rug: '#94d4bc' },
+  { paper: '#f6c8d2', accent: '#e86a86', rug: '#eea4b4' },
+  { paper: '#e8eeb4', accent: '#a4c84e', rug: '#d0dc8e' },
+  { paper: '#c4d4f4', accent: '#6a8ce0', rug: '#a6bcec' },
+  { paper: '#f8d8bc', accent: '#ee9a4a', rug: '#f2bc8e' },
+];
 
 // ─── pieces ──────────────────────────────────────────────────────────────────
 function Nightstand({ pal }) {

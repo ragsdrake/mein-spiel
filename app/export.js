@@ -47,7 +47,26 @@ function Probe() {
 
 // ─── character sheet: every guest/staff model in every pose and direction ────
 const CHAR_SCALE = 1.2;
-const POSES = [['idle', { swing: 0 }], ['walkA', { swing: 0.6 }], ['walkB', { swing: -0.6 }], ['sit', { sit: true }], ['lie', { swing: 0 }]];
+const WALK = [0.6, 0.2, -0.6, -0.2];
+/** Limited-frame animation set (stepped playback in components/iso/draw.js). */
+const GUEST_POSES = [
+  ['idle', { swing: 0 }],
+  ...WALK.map((w, i) => [`walk${i}`, { swing: w }]),
+  ...WALK.map((w, i) => [`carry${i}`, { swing: w, arms: [-w * 0.8, 0.05], prop: 'suitcase' }]),
+  ['sit', { sit: true }],
+  ['lie', { swing: 0 }],
+];
+const STAFF_PROP = { reception: 'clipboard', cleaner: 'mop', bar: 'tray' };
+const staffPoses = (role) => [
+  ['idle', { swing: 0 }],
+  ...WALK.map((w, i) => [`walk${i}`, { swing: w }]),
+  ['work0', { swing: 0, arms: [-1.25, -0.55], prop: STAFF_PROP[role] }],
+  ['work1', { swing: 0, arms: [-0.55, -1.25], prop: STAFF_PROP[role] }],
+  ...(role === 'reception' ? [
+    ['clip0', { swing: 0, arms: [0, -0.95], prop: 'clipboard' }],
+    ['clip1', { swing: 0, arms: [-0.5, -0.95], prop: 'clipboard' }],
+  ] : []),
+];
 const DIRS = [['pz', 0], ['px', Math.PI / 2], ['nz', Math.PI], ['nx', -Math.PI / 2]];
 
 function CharacterSheet({ def }) {
@@ -58,7 +77,8 @@ function CharacterSheet({ def }) {
   const cells = [];
   defs.forEach((d, row) => {
     const floats = FLOATING.has(d.model);
-    POSES.forEach(([pose, p], pi) => {
+    const poses = d.id.startsWith('staff-') ? staffPoses(d.id.slice(6)) : GUEST_POSES;
+    poses.forEach(([pose, p], pi) => {
       if (floats && pose !== 'idle') return;
       DIRS.forEach(([dir, ry], di) => {
         const x = (pi * 4 + di) * 3;
@@ -102,8 +122,43 @@ function CharacterSheet({ def }) {
   return cells;
 }
 
+// ─── comic intro scenes (rendered with ink outlines in tools/sprites/comic.py) ─
+const COMIC = {
+  1: { level: 0, cast: [['car', 8.6, 18.2, Math.PI / 2, '#3a2a4e'], ['gespenst', 11.2, 18.0, 0, 'carry1']] },
+  2: { level: 1, cast: [['gespenst', 12.9, 13.9, 0, 'carry1'], ['suitcase', 13.5, 14.1, -0.3]] },
+  3: { level: 1, cast: [['staff-reception', 9.2, 9.6, Math.PI / 2, 'work0'], ['poltergeist', 11.0, 9.8, -Math.PI / 2, 'idle']] },
+  4: { level: 10, cast: [
+    ['gespenst', 12.9, 14.6, 0, 'idle'], ['poltergeist', 11.2, 10.4, -1.6, 'idle'], ['banshee', 6.2, 8.4, 0.4, 'idle'],
+    ['graf', 8.6, 6.4, 3.1, 'idle'], ['koenigin', 4.4, 9.6, 1.2, 'idle'], ['staff-reception', 9.2, 9.6, Math.PI / 2, 'idle'],
+    ['staff-bar', 6.8, 4.5, 0, 'work1'], ['staff-cleaner', 4.2, 3.9, 1.6, 'walk0'], ['ritter', 12.6, 12.4, 0.2, 'idle'],
+  ] },
+};
+
+function ComicCast({ def, scene }) {
+  const all = [...def.guests, ...Object.entries(def.staff).map(([role, st]) => ({ ...st, id: `staff-${role}`, role }))];
+  return scene.cast.map(([id, x, z, ry, pose], i) => {
+    if (id === 'car') return <group key={i} position={[x, -0.5, z]} rotation={[0, ry - Math.PI / 2, 0]}><Vehicle color={pose} /></group>;
+    if (id === 'suitcase') {
+      return (
+        <group key={i} position={[x, 0.22, z]} rotation={[0, ry, 0]}>
+          <mesh><boxGeometry args={[0.5, 0.44, 0.22]} /><meshStandardMaterial color="#e86a86" /></mesh>
+        </group>
+      );
+    }
+    const d = all.find(g => g.id === id) ?? def.guests[0];
+    const p = (d.role ? staffPoses(d.role) : GUEST_POSES).find(([n]) => n === pose)?.[1] ?? { swing: 0 };
+    const floats = FLOATING.has(d.model);
+    return (
+      <group key={i} position={[x, floats ? 0.3 : 0, z]} rotation={[0, ry, 0]} scale={CHAR_SCALE}>
+        <Character def={d} motion={{ current: { moving: false, pose: p } }} />
+      </group>
+    );
+  });
+}
+
 export default function ExportScreen() {
-  const { hotel = 'nachtruh', level = '10', doors, chars } = useLocalSearchParams();
+  const { hotel = 'nachtruh', level: levelParam = '10', doors, chars, comic } = useLocalSearchParams();
+  const level = comic ? String(COMIC[comic].level) : levelParam;
   RENDER_MODE.doorsOpen = doors === 'open';
   const def = getHotel(hotel);
   const [ready] = useState(() => {
@@ -128,7 +183,10 @@ export default function ExportScreen() {
       <Canvas orthographic camera={{ position: [60, 60, 60], zoom: 14 }} style={styles.root}>
         <ThemeContext.Provider value={def}>
           <ambientLight intensity={1} />
-          <group name="hotel">{chars ? <CharacterSheet def={def} /> : <Hotel />}</group>
+          <group name="hotel">
+            {chars ? <CharacterSheet def={def} /> : <Hotel />}
+            {comic && <ComicCast def={def} scene={COMIC[comic]} />}
+          </group>
           <Probe />
         </ThemeContext.Provider>
       </Canvas>

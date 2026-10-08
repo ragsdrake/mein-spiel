@@ -16,10 +16,11 @@ samples = int(sys.argv[4]) if len(sys.argv) > 4 else 64
 bc.reset()
 objs = bc.import_model(model)
 bc.soften(objs)
-bc.setup_render(samples, transparent=False)
-bc.setup_lights({'key': '#cfc8ff', 'sky': '#4a4488', 'sky_strength': 1.3, 'moon_energy': 2.6})
+bc.setup_render(samples, transparent=True)
+from render_hotel import LIGHTS  # noqa: E402
+bc.setup_lights(LIGHTS[os.environ.get('HOTEL', 'nachtruh')])
 # glTF (x, y, z) -> Blender (x, -z, y): hotel centre around x 9, z 9
-bc.make_camera((8.5, -8.0, 0.0), 22)
+bc.make_camera((7.5, -9.0, 0.0), float(os.environ.get('SCALE', 30)))
 sc = bpy.context.scene
 sc.render.resolution_x = size
 sc.render.resolution_y = size

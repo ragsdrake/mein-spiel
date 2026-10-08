@@ -8,7 +8,7 @@
 
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
-import { Box, M, RimM } from './primitives';
+import { Box, Cyl, M, RimM } from './primitives';
 
 const INK = '#241a30';
 const GOLD = '#ffc94a';
@@ -40,16 +40,18 @@ export function Person({
   const armR = useRef();
   useFrame(({ clock }) => {
     const mv = motion?.current;
-    // fixed poses for the sprite export: { swing } or { sit }
+    // fixed poses for the sprite export: { swing, sit, arms: [l, r] }
     const pose = mv?.pose;
     const a = pose ? (pose.swing ?? 0) : mv?.moving ? Math.sin(clock.elapsedTime * 11 + (mv.phase ?? 0)) * 0.6 : 0;
     if (legL.current) {
       legL.current.rotation.x = pose?.sit ? -1.45 : a;
       legR.current.rotation.x = pose?.sit ? -1.45 : -a;
     }
-    armL.current.rotation.x = -a * 0.8 + (mv?.carry ? -1.2 : 0);
-    armR.current.rotation.x = a * 0.8 + (mv?.carry ? -1.2 : 0);
+    const arms = pose?.arms;
+    armL.current.rotation.x = arms ? arms[0] : -a * 0.8 + (mv?.carry ? -1.2 : 0);
+    armR.current.rotation.x = arms ? arms[1] : a * 0.8 + (mv?.carry ? -1.2 : 0);
   });
+  const prop = motion?.current?.pose?.prop;
   const [hw, hh, hd] = head;
   const hy = 1.0;
   return (
@@ -76,6 +78,32 @@ export function Person({
       <group ref={armR} position={[-0.24, 0.82, 0]}>
         <Box p={[0, -0.16, 0]} s={[0.1, 0.34, 0.12]} mat={m(shirt)} />
         <Box p={[0, -0.36, 0]} s={[0.09, 0.08, 0.1]} mat={m(skin)} />
+        {prop === 'suitcase' && (
+          <group position={[-0.05, -0.5, 0]}>
+            <Box p={[0, -0.1, 0]} s={[0.12, 0.34, 0.44]} mat={m('#e86a86')} />
+            <Box p={[0, -0.1, 0]} s={[0.13, 0.05, 0.45]} mat={m('#ffffff')} />
+            <Box p={[0, 0.1, 0]} s={[0.05, 0.06, 0.16]} mat={m(INK)} />
+          </group>
+        )}
+        {prop === 'clipboard' && (
+          <group position={[0, -0.4, 0.1]} rotation={[-0.9, 0, 0]}>
+            <Box s={[0.26, 0.34, 0.03]} mat={m('#a0704a')} />
+            <Box p={[0, -0.02, 0.02]} s={[0.21, 0.26, 0.01]} mat={m('#ffffff')} />
+            <Box p={[0, 0.15, 0.025]} s={[0.1, 0.04, 0.02]} mat={m('#c0c0c8')} />
+          </group>
+        )}
+        {prop === 'mop' && (
+          <group position={[0.12, -0.38, 0.05]} rotation={[0.3, 0, 0]}>
+            <Box p={[0, -0.1, 0]} s={[0.04, 1.1, 0.04]} mat={m('#c99674')} />
+            <Box p={[0, -0.68, 0]} s={[0.3, 0.1, 0.12]} mat={m('#9ad8f0')} />
+          </group>
+        )}
+        {prop === 'tray' && (
+          <group position={[0, -0.36, 0.22]}>
+            <Cyl p={[0, 0, 0]} rt={0.2} h={0.03} seg={10} mat={m('#d8d8e0')} />
+            <Cyl p={[0.05, 0.1, 0]} rt={0.04} h={0.18} seg={6} mat={m('#8cf0a6')} />
+          </group>
+        )}
       </group>
       {cape && (
         <group>

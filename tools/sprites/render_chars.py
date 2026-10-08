@@ -35,11 +35,11 @@ def main():
     bc.soften(objs, bevel=0.012)
     bc.setup_render(samples, transparent=True)
     light = dict(LIGHTS.get(hotel, LIGHTS['nachtruh']))
-    light['sky_strength'] = light['sky_strength'] * 1.4   # characters must read well
+    light['sky_strength'] = light['sky_strength'] * 1.1   # characters must read well
     bc.setup_lights(light)
     # soft fill from the camera side so faces are never black
     fill = bpy.data.lights.new('Fill', 'AREA')
-    fill.energy = 250
+    fill.energy = 140
     fill.size = 6
     fill_o = bpy.data.objects.new('Fill', fill)
     bpy.context.scene.collection.objects.link(fill_o)

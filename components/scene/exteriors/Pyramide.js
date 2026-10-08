@@ -1,13 +1,11 @@
 /** Pharaonengrab — giant pyramid, palms, the Nile, obelisks and gold. */
 
-import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
 import { Flame, GOLD } from '../Props';
 import { Ball, Blob, Box, Cone, Cyl, M, Rock, Sprite } from '../primitives';
-import { Floaty, GardenPath, Ground, PoleTorch } from './common';
+import { Floaty, Ground } from './common';
 
-const SAND = '#a88450';
-const TEAL = () => M('#1f7d82', { metal: 0.3, rough: 0.35 });
+const SAND = '#e8cc96';
+const TEAL = () => M('#4cc4bc');
 
 function Pyramid({ p, s = 10 }) {
   return (
@@ -58,45 +56,33 @@ export function Obelisk({ p, h = 4, glow }) {
   );
 }
 
-function Nile() {
-  const ref = useRef();
-  useFrame(({ clock }) => {
-    if (ref.current) ref.current.material.emissiveIntensity = 0.35 + Math.sin(clock.elapsedTime * 0.8) * 0.08;
-  });
-  return (
-    <mesh ref={ref} position={[4, -0.47, 30]} rotation={[-Math.PI / 2, 0, 0.12]}
-      material={M('#2a6aa8', { emissive: '#1a4a8a', intensity: 0.35, rough: 0.05, metal: 0.4 })}>
-      <planeGeometry args={[40, 3.5]} />
-    </mesh>
-  );
-}
 
 function Outside({ wing = 0 }) {
+  const rx = wing ? 21.4 : 15.4;
   return (
     <group>
       <Ground />
-      <GardenPath />
-      <Pyramid p={[-6, -0.5, -7]} s={11} />
-      <Pyramid p={[14, -0.5, -8]} s={6} />
-      <Pyramid p={[-9, -0.5, 10]} s={5} />
-      {[[wing ? 26 : 20, 4, 1.2], [4, 23.5, 1.5], [9, 16.5, 0.8]].map(([x, z, s], i) => (
-        <Rock key={i} p={[x, -0.9, z]} rad={2} sc={[s * 2, s * 0.5, s * 1.4]} mat={M(SAND, { tx: 'sand', bump: 1.5 })} detail={1} />
-      ))}
-      <Palm p={[16.5, -0.5, 8]} s={1.1} />
-      <Palm p={[17.2, -0.5, 13.5]} s={0.9} r={1} />
-      <Palm p={[1, -0.5, 18.5]} s={1.2} r={2} />
-      <Palm p={[7.5, -0.5, 18.6]} s={0.95} r={3} />
-      <Obelisk p={[11.2, -0.5, 14.2]} h={3} />
-      <Obelisk p={[14.6, -0.5, 14.2]} h={3} />
-      <PoleTorch p={[11.2, -0.5, 17.2]} />
-      <PoleTorch p={[14.6, -0.5, 17.2]} />
-      {/* broken statue head in the sand */}
-      <group position={[3, -0.5, 14.4]} rotation={[0.2, 0.6, 0.3]}>
-        <Box p={[0, 0.5, 0]} s={[1.1, 1, 0.9]} mat={M(SAND, { tx: 'sandstone', bump: 2 })} />
+      {/* obelisks on the back corners */}
+      <Obelisk p={[-1.2, -0.5, -1.2]} h={4.5} />
+      <Obelisk p={[rx, -0.5, -1.2]} h={4.5} />
+      <Pyramid p={[7, -0.5, -1.6]} s={1.6} />
+      {/* left strip: palms and a broken statue */}
+      <Palm p={[-1.3, -0.5, 2.2]} s={0.9} />
+      <group position={[-1.3, -0.5, 6.0]} rotation={[0.2, 0.6, 0.3]} scale={0.7}>
+        <Box p={[0, 0.5, 0]} s={[1.1, 1, 0.9]} mat={M(SAND)} />
         <Box p={[0, 1.1, 0]} s={[1.4, 0.5, 1.1]} mat={TEAL()} />
-        <Box p={[0, 0.5, 0.46]} s={[0.2, 0.3, 0.1]} mat={M(SAND, { tx: 'stone' })} />
+        <Box p={[0, 0.5, 0.46]} s={[0.2, 0.3, 0.1]} mat={M('#c9b088')} />
       </group>
-      <Nile />
+      <Palm p={[-1.2, -0.5, 10.4]} s={1.0} r={2} />
+      <Palm p={[-1.2, -0.5, 14.6]} s={0.8} r={1} />
+      {/* front garden gaps */}
+      <Palm p={[3.4, -0.5, 15.4]} s={0.6} r={3} />
+      <Rock p={[7.2, -0.6, 15.4]} rad={0.5} sc={[1.4, 0.5, 1]} mat={M(SAND)} />
+      <Palm p={[10.9, -0.5, 14.2]} s={0.6} r={4} />
+      {/* right strip */}
+      <Palm p={[rx, -0.5, 3.4]} s={1.0} r={1} />
+      <Obelisk p={[rx, -0.5, 7.6]} h={2.6} />
+      <Palm p={[rx, -0.5, 10.6]} s={0.8} r={5} />
     </group>
   );
 }

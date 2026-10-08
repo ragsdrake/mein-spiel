@@ -12,6 +12,7 @@ import BuildSheet from '../components/hud/BuildSheet';
 import {
   AdOverlay, HotelTransition, NightSummaryToast, OfflinePopup, StarUpPopup, TutorialHint,
 } from '../components/hud/Popups';
+import { EventStartPopup } from '../components/hud/Events';
 import IntroSplash from '../components/hud/Intro';
 import TopBar from '../components/hud/TopBar';
 import GameView from '../components/GameView';
@@ -104,6 +105,7 @@ export default function GameScreen() {
       <StarUpPopup />
       <OfflinePopup />
       <AdOverlay />
+      <EventStartPopup />
       <IntroSplash />
     </View>
   );

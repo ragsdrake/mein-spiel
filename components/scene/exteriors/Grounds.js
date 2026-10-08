@@ -7,10 +7,9 @@
 
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
-import { starsFor } from '../../../game/config';
+import { STREET, starsFor } from '../../../game/config';
 import useHotel from '../../../game/store';
 import { PopIn } from '../anim';
-import { Vehicle } from '../Street';
 import { GOLD } from '../Props';
 import { Ball, Blob, Box, Cone, Cyl, M, Rock, Sprite, rand } from '../primitives';
 import { useTheme } from '../theme';
@@ -150,43 +149,16 @@ function HotelSign({ p }) {
   );
 }
 
-function ParkingLot() {
-  const { palette } = useTheme();
-  const colors = palette.cars ?? ['#2a2440', '#8a4ad0', '#e8703c'];
-  const x0 = -8.6, x1 = -1.6, z0 = 13.2, z1 = 20.15;
-  return (
-    <group>
-      <Box p={[(x0 + x1) / 2, Y + 0.02, (z0 + z1) / 2]} s={[x1 - x0, 0.04, z1 - z0]} mat={M(palette.road ?? '#5e5a6e')} cast={false} />
-      <Box p={[(x0 + x1) / 2, Y + 0.05, z0 + 0.08]} s={[x1 - x0, 0.1, 0.16]} mat={M('#ffffff')} cast={false} />
-      {/* 5 bays facing the road */}
-      {Array.from({ length: 6 }, (_, i) => (
-        <Box key={i} p={[x0 + 0.35 + i * 1.26, Y + 0.045, z0 + 1.3]} s={[0.08, 0.01, 2.2]} mat={M('#ffffff')} cast={false} />
-      ))}
-      {[[0, 0], [2, 1], [3, 2]].map(([bay, c]) => (
-        <group key={bay} position={[x0 + 0.98 + bay * 1.26, Y, z0 + 1.35]} rotation={[0, Math.PI / 2, 0]} scale={0.95}>
-          <Vehicle color={colors[c % colors.length]} />
-        </group>
-      ))}
-      {/* "P" sign */}
-      <group position={[x1 - 0.3, Y, z1 - 0.6]}>
-        <Box p={[0, 0.8, 0]} s={[0.08, 1.6, 0.08]} c="#3a3440" />
-        <Box p={[0, 1.7, 0.02]} s={[0.55, 0.55, 0.06]} c="#2f7de0" />
-        <Box p={[-0.07, 1.7, 0.06]} s={[0.08, 0.36, 0.02]} c="#ffffff" cast={false} />
-        <Box p={[0.04, 1.8, 0.06]} s={[0.18, 0.16, 0.02]} c="#ffffff" cast={false} />
-      </group>
-    </group>
-  );
-}
-
 export default function Grounds({ wing = 0 }) {
   const { palette } = useTheme();
-  const carpet = M('#d8344a');
+  const carpet = M(palette.carpet ?? '#d8344a');
+  const z0 = 12.4, z1 = STREET.walk;
   return (
     <group>
       {/* paved entrance path with curbs + red carpet */}
-      <Box p={[13, Y + 0.02, 16.3]} s={[2.2, 0.05, 7.8]} mat={M(palette.path, { tx: 'cleanTiles', rx: 2, ry: 8 })} cast={false} />
+      <Box p={[13, Y + 0.02, (z0 + z1) / 2]} s={[2.2, 0.05, z1 - z0]} mat={M(palette.path)} cast={false} />
       {[11.85, 14.15].map(x => (
-        <Box key={x} p={[x, Y + 0.06, 16.3]} s={[0.12, 0.12, 7.8]} mat={M(palette.wallTop)} cast={false} />
+        <Box key={x} p={[x, Y + 0.06, (z0 + z1) / 2]} s={[0.12, 0.12, z1 - z0]} mat={M(palette.wallTop)} cast={false} />
       ))}
       <Box p={[13, Y + 0.05, 14.1]} s={[1.2, 0.02, 3.4]} mat={carpet} cast={false} />
       {[12.38, 13.62].map(x => (
@@ -202,10 +174,10 @@ export default function Grounds({ wing = 0 }) {
         ))}
         {Array.from({ length: 7 }, (_, i) => (
           <Box key={i} p={[-1.08 + i * 0.36, 2.35, 0.2]} s={[0.36, 0.08, 1.7]} r={[-0.18, 0, 0]}
-            mat={M(i % 2 ? '#2a2233' : palette.rugHi)} />
+            mat={M(i % 2 ? '#ffffff' : palette.rugHi)} />
         ))}
         {Array.from({ length: 7 }, (_, i) => (
-          <Box key={`v${i}`} p={[-1.08 + i * 0.36, 2.12, 1.05]} s={[0.36, 0.22, 0.04]} mat={M(i % 2 ? '#2a2233' : palette.rugHi)} cast={false} />
+          <Box key={`v${i}`} p={[-1.08 + i * 0.36, 2.12, 1.05]} s={[0.36, 0.22, 0.04]} mat={M(i % 2 ? '#ffffff' : palette.rugHi)} cast={false} />
         ))}
       </PopIn>
 
@@ -214,24 +186,23 @@ export default function Grounds({ wing = 0 }) {
       {!wing && <Hedge from={[14.95, 1]} to={[14.95, 11.6]} seed={5} />}
       {wing > 0 && wing < 8 && <Hedge from={[14.95, wing + 0.9]} to={[14.95, 11.6]} seed={5} />}
       {wing > 8 && <Hedge from={[14.9, wing + 0.9]} to={[20.4, wing + 0.9]} seed={9} />}
+      {/* low hedge between garden and sidewalk, open at the path */}
+      <Hedge from={[-2.1, 16.35]} to={[11.6, 16.35]} h={0.4} t={0.36} seed={3} />
+      <Hedge from={[14.4, 16.35]} to={[(wing ? 22.3 : 16.3), 16.35]} h={0.4} t={0.36} seed={7} />
 
-      {/* benches with lanterns beside the path (the themed gate pieces flank it closer in) */}
-      <Bench p={[10.7, Y, 18.6]} r={Math.PI / 2} />
-      <Bench p={[15.3, Y, 18.6]} r={-Math.PI / 2} />
-      <Lantern p={[10.6, Y, 19.7]} />
-      {[15.1, 16.7, 18.3].map((z, i) => (
+      {/* lights along the path, sign and a pumpkin pile beside it */}
+      {[13.4, 15.2].map((z, i) => (
         <group key={z}>
-          <PathLight p={[12.05, Y, z]} r={0.5 + i * 0.3} />
-          <PathLight p={[13.95, Y, z]} r={-0.4 - i * 0.2} />
+          <PathLight p={[11.65, Y, z]} r={0.5 + i * 0.3} />
+          <PathLight p={[14.35, Y, z]} r={-0.4 - i * 0.2} />
         </group>
       ))}
-      {/* pumpkin pile by the sign */}
-      <JackOLantern p={[16.3, Y, 17.9]} r={-0.6} />
-      <JackOLantern p={[17.0, Y, 18.3]} r={-0.2} s={0.7} />
-      <Topiary p={[15.3, Y, 17.4]} />
-
-      <HotelSign p={[16.9, Y, 19.2]} />
-      <ParkingLot />
+      <HotelSign p={[15.6, Y, 14.9]} />
+      <JackOLantern p={[15.0, Y, 15.9]} r={-0.6} />
+      <JackOLantern p={[16.1, Y, 15.8]} r={-0.2} s={0.7} />
+      <Bench p={[(wing ? 18.5 : 15.9), Y, 12.7]} r={Math.PI} />
+      <Lantern p={[(wing ? 20.5 : 16.2), Y, 11.9]} />
+      <Topiary p={[(wing ? 21.6 : 15.7), Y, 2.0]} />
     </group>
   );
 }

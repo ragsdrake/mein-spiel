@@ -97,7 +97,7 @@ def main():
 
     backdrop = []
     for c in man['backdrop']['chunks']:
-        name = c['img'].replace('.jpg', '.webp')
+        name = c['img'].replace('.jpg', '.webp').replace('.png', '.webp')
         Image.open(os.path.join(render_dir, c['img'])).save(os.path.join(out, name), quality=88, method=6)
         backdrop.append({**c, 'img': name})
 

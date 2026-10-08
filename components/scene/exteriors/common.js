@@ -4,12 +4,40 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { Flame, IRON } from '../Props';
 import { Ball, Blob, Box, Cone, Cyl, M, Rock, Sprite, rand } from '../primitives';
+import { diorama } from '../../../game/config';
+import useHotel from '../../../game/store';
 import { useTheme } from '../theme';
 
+/**
+ * Toy diorama base the whole hotel stands on: a ground slab in the theme's
+ * colour over layered earth, a stone band and a dark display plinth. The
+ * world ends at its edges — the game shows only the hotel and its grounds.
+ */
 export function Ground() {
   const { palette } = useTheme();
+  const rooms = useHotel(s => s.hotels[s.activeHotel]?.rooms.length ?? 6);
+  const d = diorama(rooms);
+  const w = d.x1 - d.x0, l = d.z1 - d.z0;
+  const cx = (d.x0 + d.x1) / 2, cz = (d.z0 + d.z1) / 2;
+  const earth = palette.earth ?? '#8a6a5a';
   return (
-    <Box p={[8, -0.7, 10]} s={[170, 0.4, 170]} mat={M(palette.ground, { tx: palette.groundTex, rx: 64, ry: 64, bump: 1.5 })} cast={false} />
+    <group>
+      {/* top slab */}
+      <Box p={[cx, -0.62, cz]} s={[w, 0.24, l]} mat={M(palette.ground)} cast={false} />
+      {/* earth layers with a few pebbles in the cut */}
+      <Box p={[cx, -1.05, cz]} s={[w - 0.04, 0.62, l - 0.04]} mat={M(earth)} />
+      <Box p={[cx, -1.48, cz]} s={[w - 0.08, 0.24, l - 0.08]} mat={M(palette.earthDark ?? '#6a4e44')} />
+      {Array.from({ length: 22 }, (_, i) => {
+        const along = i % 2 === 0;
+        const t = rand(i * 3 + 1);
+        const p = along ? [d.x0 + 0.6 + t * (w - 1.2), -1.0 - rand(i) * 0.4, d.z1 + 0.01]
+          : [d.x1 + 0.01, -1.0 - rand(i) * 0.4, d.z0 + 0.6 + t * (l - 1.2)];
+        return <Rock key={i} p={p} rad={0.09 + rand(i + 5) * 0.08} sc={[1.2, 0.8, 0.5]} c={palette.earthDark ?? '#6a4e44'} />;
+      })}
+      {/* display plinth */}
+      <Box p={[cx, -1.82, cz]} s={[w + 0.5, 0.44, l + 0.5]} mat={M(palette.plinth ?? '#4a3e5e')} />
+      <Box p={[cx, -1.58, cz]} s={[w + 0.56, 0.05, l + 0.56]} mat={M(palette.plinthTrim ?? '#f2d27a')} cast={false} />
+    </group>
   );
 }
 

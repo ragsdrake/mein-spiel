@@ -6,7 +6,7 @@ Usage (bpy module python):
 
 Input:  <glbDir>/<hotel>-L<level>.glb for levels 0,1,2,3,4,6,7,10 and
         <hotel>-doors.glb (see export-glb.js)
-Output: <outDir>/backdrop-<col>-<row>.jpg   baked environment in 1024 px chunks
+Output: <outDir>/backdrop-<col>-<row>.png   baked diorama (transparent around it) in 1024 px chunks
         <outDir>/s/<name>.png               one image per sprite / variant
         <outDir>/s/<name>.sh.png            floor shadow of dynamic sprites
         <outDir>/manifest.json
@@ -36,19 +36,19 @@ LEVELS = [0, 1, 2, 3, 4, 6, 7, 10]
 BASE_LEVEL = 10
 FRONT_Z = 11.5          # auto parts reaching beyond this (three z) become sprites
 FLAT_H = 0.16           # auto parts lower than this are ground (backdrop)
-# region of the world baked into the backdrop (three coords)
-REGION = {'x0': -14, 'x1': 36, 'z0': -12, 'z1': 32}
 BACKDROP_SCALE = 1.0    # backdrop pixels per sprite pixel
 CHUNK = 1024
 
 RIGHT = Vector((math.sqrt(0.5), math.sqrt(0.5), 0.0))
 UP = Vector((-0.5 * math.sqrt(0.5), 0.5 * math.sqrt(0.5), math.sqrt(0.75)))
 
+# soft pastel twilight: a warm low sun with a wide angle (soft shadows) and a
+# strong pastel sky, which gives the gentle ambient-occlusion look
 LIGHTS = {
-    'nachtruh':  {'key': '#cfc8ff', 'sky': '#4a4488', 'sky_strength': 1.3, 'moon_energy': 2.6},
-    'dracula':   {'key': '#ffc8d0', 'sky': '#5a2a44', 'sky_strength': 1.2, 'moon_energy': 2.5},
-    'pyramide':  {'key': '#ffd6b0', 'sky': '#5a3a4a', 'sky_strength': 1.3, 'moon_energy': 2.7},
-    'eispalast': {'key': '#c8dcff', 'sky': '#2a4a7a', 'sky_strength': 1.3, 'moon_energy': 2.4},
+    'nachtruh':  {'key': '#fff0e0', 'sky': '#c8b8f0', 'sky_strength': 1.9, 'moon_energy': 3.0, 'angle': 32},
+    'dracula':   {'key': '#fff0ea', 'sky': '#f0c0d4', 'sky_strength': 1.9, 'moon_energy': 3.0, 'angle': 32},
+    'pyramide':  {'key': '#fff2dc', 'sky': '#f4d4c0', 'sky_strength': 1.9, 'moon_energy': 3.1, 'angle': 32},
+    'eispalast': {'key': '#f4f6ff', 'sky': '#c4d8f6', 'sky_strength': 1.9, 'moon_energy': 2.9, 'angle': 32},
 }
 
 
@@ -247,26 +247,26 @@ def main():
         vis(all_meshes, camera=False)
         vis(dyn_meshes, render=False)
         vis(backdrop, camera=True)
-        R = REGION
-        lo = Vector((R['x0'], -R['z1'], -1.0))
-        hi = Vector((R['x1'], -R['z0'], 14.0))
+        # the diorama base and everything on it, nothing beyond
+        lo, hi = world_bbox(backdrop)
         bppu = ppu * BACKDROP_SCALE
-        rect = screen_rect(lo, hi, bppu, pad=0)
+        rect = screen_rect(lo, hi, bppu, pad=4)
         set_region(cam, rect, bppu)
-        sc.render.film_transparent = False
         tmp = os.path.join(out, 'backdrop_full.png')
         t1 = time.time()
         render(tmp)
-        sc.render.film_transparent = True
         print(f'[backdrop] {rect} in {time.time() - t1:.0f}s')
         from PIL import Image
-        img = Image.open(tmp).convert('RGB')
+        img = Image.open(tmp).convert('RGBA')
         chunks = []
         for row in range(math.ceil(img.height / CHUNK)):
             for col in range(math.ceil(img.width / CHUNK)):
                 box = (col * CHUNK, row * CHUNK, min(img.width, (col + 1) * CHUNK), min(img.height, (row + 1) * CHUNK))
-                name = f'backdrop-{col}-{row}.jpg'
-                img.crop(box).save(os.path.join(out, name), quality=88)
+                piece = img.crop(box)
+                if piece.getbbox() is None:
+                    continue                      # empty (outside the diorama)
+                name = f'backdrop-{col}-{row}.png'
+                piece.save(os.path.join(out, name))
                 chunks.append({'img': name, 'x': rect[0] / BACKDROP_SCALE + box[0] / BACKDROP_SCALE,
                                'y': rect[1] / BACKDROP_SCALE + box[1] / BACKDROP_SCALE,
                                'w': (box[2] - box[0]) / BACKDROP_SCALE, 'h': (box[3] - box[1]) / BACKDROP_SCALE})

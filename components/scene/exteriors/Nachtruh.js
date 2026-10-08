@@ -5,53 +5,44 @@ import { useRef } from 'react';
 import { Candelabra, GOLD } from '../Props';
 import { Ball, Blob, Box, Cone, Cyl, M, RimM, Sprite } from '../primitives';
 import {
-  Bush, DeadTree, Fence, Floaty, GardenPath, Gravestone, Ground, Hill, PoleTorch, Pumpkin, Tower,
+  Bush, DeadTree, Floaty, Gravestone, Ground, Pumpkin, Tower,
 } from './common';
 
 const SLIME = () => M('#7dff7a', { emissive: '#35e05a', intensity: 1.8 });
 
-function Outside() {
+function Outside({ wing = 0 }) {
+  const rx = wing ? 21.4 : 15.4;     // right garden strip
   return (
     <group>
       <Ground />
-      <GardenPath />
-      {/* crooked hotel tower + hills behind the building */}
-      <Tower p={[-3.2, -0.5, -3]} h={9} rad={1.8} roof="#4a2a6a" wall="#5c5274" glow="#ffe07a" />
-      <Tower p={[16.5, -0.5, -2.5]} h={6} rad={1.2} roof="#4a2a6a" wall="#5c5274" glow="#ffe07a" />
-      <Hill p={[-8, -1.5, 6]} s={[5, 3, 9]} color="#2a4032" />
-      <Hill p={[6, -1.8, -8]} s={[12, 3.5, 4]} color="#2a4032" />
-      <Hill p={[22, -1.5, 8]} s={[5, 2.5, 10]} color="#2a4032" />
-
-      <Gravestone p={[2, -0.5, 14]} r={0.2} />
-      <Gravestone p={[4.2, -0.5, 15.6]} r={-0.1} kind={2} />
-      <Gravestone p={[6.6, -0.5, 14.2]} r={0.1} kind={1} />
-      <Gravestone p={[10, -0.5, 17.6]} r={-0.3} />
-      <Gravestone p={[1.2, -0.5, 17.4]} r={0.4} kind={2} />
-      <Gravestone p={[16.2, -0.5, 6.5]} r={-1.4} kind={1} />
-      <Gravestone p={[17.4, -0.5, 12.5]} r={-1.7} />
-      <Pumpkin p={[10.6, -0.5, 13.6]} />
-      <Pumpkin p={[15.2, -0.5, 12.6]} s={1.3} />
-      <Pumpkin p={[15.6, -0.5, 3.5]} s={0.9} />
-      <Pumpkin p={[5.5, -0.5, 17.2]} s={1.1} />
-      <DeadTree p={[16.8, -0.5, 1]} s={1.3} />
-      <DeadTree p={[0, -0.5, 20]} s={1.1} />
-      <DeadTree p={[18, -0.5, 16.5]} />
-      <Bush p={[9.2, -0.5, 13.6]} s={0.9} />
-      <Bush p={[15.3, -0.5, 15]} s={1.1} color="#22382a" />
-      <Bush p={[0.4, -0.5, 13.4]} s={1.2} />
-      <Fence from={[-1, 19.6]} to={[11.6, 19.6]} count={13} />
-      <PoleTorch p={[11.4, -0.5, 14]} />
-      <PoleTorch p={[14.4, -0.5, 17.5]} />
-      {/* well */}
-      <group position={[17.4, -0.5, 5.6]}>
-        <Cyl p={[0, 0.35, 0]} rt={0.6} h={0.7} seg={10} mat={M('#8e889a', { tx: 'bricks', rx: 3, bump: 2 })} />
+      {/* crooked turrets on the back corners */}
+      <Tower p={[-1.2, -0.5, -1.2]} h={8} rad={1.15} roof="#9a7ad8" wall="#c9b8e6" glow="#ffe07a" />
+      <Tower p={[rx, -0.5, -1.2]} h={5.5} rad={0.95} roof="#9a7ad8" wall="#c9b8e6" glow="#ffe07a" />
+      {/* left strip: little graveyard */}
+      <Gravestone p={[-1.3, -0.5, 2.4]} r={1.4} kind={1} color="#b4aec4" />
+      <Gravestone p={[-1.5, -0.5, 4.2]} r={1.6} color="#b4aec4" />
+      <Gravestone p={[-1.2, -0.5, 6.0]} r={1.5} kind={2} color="#b4aec4" />
+      <Pumpkin p={[-1.4, -0.5, 7.6]} s={1.1} />
+      <DeadTree p={[-1.3, -0.5, 9.6]} s={1.1} color="#9a7a6a" />
+      <Bush p={[-1.4, -0.5, 11.5]} s={0.9} color="#7cc08a" />
+      {/* front garden gaps between the attractions */}
+      <Pumpkin p={[3.4, -0.5, 15.6]} />
+      <Gravestone p={[7.2, -0.5, 15.5]} r={0.1} color="#b4aec4" />
+      <Bush p={[10.9, -0.5, 14.0]} s={0.8} color="#7cc08a" />
+      <Pumpkin p={[-1.2, -0.5, 14.6]} s={1.3} />
+      {/* right strip: haunted well and a pumpkin patch */}
+      <group position={[rx, -0.5, 5.4]}>
+        <Cyl p={[0, 0.35, 0]} rt={0.6} h={0.7} seg={10} mat={M('#b4aec4')} />
         <Cyl p={[0, 0.66, 0]} rt={0.48} h={0.05} seg={10} mat={SLIME()} cast={false} />
         <Sprite p={[0, 0.8, 0]} size={2} color="#35e05a" opacity={0.3} />
-        <Box p={[0.55, 1.1, 0]} s={[0.1, 1.2, 0.1]} c="#5c2f1d" />
-        <Box p={[-0.55, 1.1, 0]} s={[0.1, 1.2, 0.1]} c="#5c2f1d" />
-        <Cone p={[0, 1.9, 0]} rad={0.85} h={0.5} seg={4} r={[0, Math.PI / 4, 0]} mat={M('#d0662f', { tx: 'tiles', bump: 1 })} />
+        <Box p={[0.55, 1.1, 0]} s={[0.1, 1.2, 0.1]} c="#9a6a52" />
+        <Box p={[-0.55, 1.1, 0]} s={[0.1, 1.2, 0.1]} c="#9a6a52" />
+        <Cone p={[0, 1.9, 0]} rad={0.85} h={0.5} seg={4} r={[0, Math.PI / 4, 0]} mat={M('#f29a5a')} />
         <Blob size={2} />
       </group>
+      <Pumpkin p={[rx - 0.3, -0.5, 8.4]} s={0.9} />
+      <Pumpkin p={[rx + 0.4, -0.5, 9.0]} s={1.2} />
+      <DeadTree p={[rx, -0.5, 2.4]} s={1.2} color="#9a7a6a" />
     </group>
   );
 }

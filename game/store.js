@@ -18,6 +18,7 @@ import {
   roomPrice, roomUnlockCost, roomUpgradeCost, staffUpgradeCost, starsFor,
 } from './config';
 import { HOTELS, getHotel } from './hotels';
+import { MILESTONES, currentEvent } from './events';
 import { makeQuest, questDone } from './quests';
 
 const makeHotelState = (id) => ({
@@ -48,6 +49,9 @@ const initialState = () => {
     boostUntil:   0,
     lastSeen:     0,
     seenTutorial: false,
+    seenComic:    false,
+    /** live event progress of the current run (see game/events.js) */
+    event:        { key: null, points: 0, claimed: [], seen: null, trophies: 0 },
     settings:     { quality: Platform.OS === 'web' ? 'ultra' : 'medium' },
   };
 };
@@ -100,8 +104,45 @@ const useHotel = create(persist((set, get) => {
     bonus(effect, id = get().activeHotel) {
       const def = getHotel(id);
       const levels = get().hotels[id].attractions;
-      return def.attractions.reduce(
+      const attractions = def.attractions.reduce(
         (sum, a, i) => sum + (a.effect === effect ? levels[i] * ATTRACTION_EFFECT[effect] : 0), 0);
+      return attractions + (currentEvent().bonus[effect] ?? 0);
+    },
+
+    // ── live events ────────────────────────────────────────────────────────
+    /** Event progress for the running event (a new run starts at zero). */
+    eventProgress() {
+      const ev = currentEvent();
+      const e = get().event ?? {};
+      return e.key === ev.key ? e : { key: ev.key, points: 0, claimed: [], seen: e.seen, trophies: e.trophies ?? 0 };
+    },
+    eventAdd(points) {
+      const e = get().eventProgress();
+      set({ event: { ...e, points: e.points + points } });
+    },
+    eventSeen() {
+      const e = get().eventProgress();
+      set({ event: { ...e, seen: e.key } });
+    },
+    eventClaim(i) {
+      const e = get().eventProgress();
+      const m = MILESTONES[i];
+      if (!m || e.claimed.includes(i) || e.points < m.points) return false;
+      const r = m.reward;
+      set(s => {
+        const next = { event: { ...e, claimed: [...e.claimed, i], trophies: (e.trophies ?? 0) + (r.trophy ?? 0) } };
+        if (r.gems) next.gems = s.gems + r.gems;
+        if (r.boost) next.boostUntil = Math.max(Date.now(), s.boostUntil) + BOOST_SECONDS * 1000;
+        return next;
+      });
+      if (r.cash) {
+        const amount = Math.max(100, Math.round(get().totalIncomePerSecond() * r.cash));
+        set(s => creditCoins(s, s.activeHotel, amount));
+      }
+      return true;
+    },
+    finishComic() {
+      set({ seenComic: true });
     },
     tipChance() {
       return TIP_CHANCE + get().bonus('tips');
@@ -416,6 +457,9 @@ const useHotel = create(persist((set, get) => {
     }));
     merged.stats = { ...emptyStats(), ...(persisted?.stats ?? {}) };
     merged.settings = { ...current.settings, ...(persisted?.settings ?? {}) };
+    merged.event = { ...current.event, ...(persisted?.event ?? {}) };
+    // players from before the comic intro have seen the story already
+    if (persisted && persisted.seenComic === undefined) merged.seenComic = Boolean(persisted.seenTutorial);
     return merged;
   },
 }));

@@ -66,63 +66,83 @@ function charFrame(pack, id, pose, facing) {
  * Builds the moving drawables of this frame (guests, staff, crowd, traffic).
  * Each: { foot:[x0,x1,z0,z1], x, z, y, frame, alpha }
  */
-export function collectActors(pack, theme, hs, now, stars) {
+export function collectActors(pack, theme, hs, now, stars, bounds) {
   const out = [];
   const add = (id, pose, facing, x, z, y = 0, alpha = 1, extra) => {
     const f = charFrame(pack, id, pose, facing);
     if (!f) return;
     out.push({ foot: [x - 0.25, x + 0.25, z - 0.25, z + 0.25], x, z, y, frame: f, alpha, ...extra });
   };
-  const walk = (t, phase) => {
-    const k = Math.floor((t * 7 + phase) % 4);
-    return k === 1 ? 'walkA' : k === 3 ? 'walkB' : 'idle';
-  };
-  const floating = (id) => !pack.chars[`${id}-walkA-pz`];
+  // limited-frame animation: poses are stepped at a fixed rate, not tweened
+  const STEP = 8;                                     // frames per second
+  const frameNo = (rate, phase = 0) => Math.floor(now * rate + phase * 3.7);
+  const walkPose = (base, phase) => `${base}${frameNo(STEP, phase) % 4}`;
+  const bob = (base, phase) => (frameNo(STEP, phase) % 2 ? 0.035 : 0);   // passing frames lift
+  const floating = (id) => !pack.chars[`${id}-walk0-pz`];
 
   for (const g of sim.guests.values()) {
     const def = theme.guests.find(d => d.id === g.type) ?? theme.guests[0];
     const floats = floating(def.id);
     const moving = g.path.length > 0;
+    // arriving guests bring their suitcase until they reach the room
+    const luggage = g.state === 'queue' || g.state === 'desk' || g.state === 'toRoom';
     let pose = 'idle', y = 0;
     if (g.state === 'sleep') { pose = floats ? 'idle' : 'lie'; y = floats ? 0.55 + Math.sin(now * 2.2 + g.phase) * 0.08 : 0.58; }
     else if (g.state === 'drink' || g.state === 'waitDrink' || g.state === 'serve') { pose = floats ? 'idle' : 'sit'; y = floats ? 0.35 : 0.3; }
-    else if (moving && !floats) pose = walk(now, g.phase);
-    if (floats && g.state !== 'sleep') y = 0.25 + Math.sin(now * 2.2 + g.phase) * 0.08;
+    else if (!floats && moving) { pose = walkPose(luggage ? 'carry' : 'walk', g.phase); y = bob('walk', g.phase); }
+    else if (!floats && luggage) pose = 'carry1';
+    if (floats && g.state !== 'sleep') y = 0.25 + Math.round(Math.sin(now * 2.2 + g.phase) * 3) / 3 * 0.08;
     const s = Math.max(0.001, easeOutBack(Math.min(1, Math.max(0, g.alpha))));
     add(def.id, pose, g.facing, g.pos[0], g.pos[1], y, 1, { scale: s, guest: g });
   }
 
   const staff = hs.staff;
-  if (staff.reception > 0) add('staff-reception', 'idle', Math.PI / 2, P.reception[0], P.reception[1], Math.abs(Math.sin(now * 1.5)) * 0.03);
-  if (staff.bar > 0) add('staff-bar', 'idle', 0, P.bar[0], P.bar[1], Math.abs(Math.sin(now * 2.5)) * 0.03);
+  if (staff.reception > 0) {
+    // stamps while checking someone in, else browses the clipboard
+    const busy = [...sim.guests.values()].some(g => g.state === 'desk' && g.bubble !== 'checkin');
+    const pose = busy ? `work${frameNo(4) % 2}` : `clip${frameNo(1.2) % 2}`;
+    add('staff-reception', pose, Math.PI / 2, P.reception[0], P.reception[1]);
+  }
+  if (staff.bar > 0) {
+    const busy = sim.barkeeper.serving != null;
+    add('staff-bar', busy ? `work${frameNo(5) % 2}` : 'idle', 0, P.bar[0], P.bar[1]);
+  }
   if (staff.cleaner > 0) {
     const c = sim.cleaner;
-    add('staff-cleaner', c.path.length ? walk(now, 0) : 'idle', c.facing, c.pos[0], c.pos[1]);
+    const pose = c.working ? `work${frameNo(5) % 2}` : c.path.length ? walkPose('walk', 1) : 'idle';
+    add('staff-cleaner', pose, c.facing, c.pos[0], c.pos[1], c.path.length ? bob('walk', 1) : 0);
   }
 
   // ambient crowd: passers-by on the sidewalk, guests relaxing in the lounge
+  const fade = (x) => Math.max(0, Math.min(1, (x - bounds.x0) / 1.2, (bounds.x1 - x) / 1.2));
   const pool = theme.guests.filter(g => g.star <= stars && !floating(g.id));
   const walkers = pool.length ? pool : theme.guests.filter(g => g.star <= stars);
-  for (let i = 0; i < 7 && walkers.length; i++) {
-    const speed = 1.1 + (i % 3) * 0.25;
+  const span = bounds.x1 - bounds.x0;
+  for (let i = 0; i < 4 && walkers.length; i++) {
+    const speed = 1.0 + (i % 3) * 0.2;
     const dir = i % 2 ? 1 : -1;
-    const d = (now * speed + i * 6.3) % 50;
-    const x = dir > 0 ? -16 + d : 34 - d;
-    add(walkers[i % walkers.length].id, walk(now, i), dir > 0 ? Math.PI / 2 : -Math.PI / 2, x, i % 2 ? 20.6 : 21.4);
+    const d = (now * speed + i * 7.1) % (span + 6);
+    const x = dir > 0 ? bounds.x0 - 3 + d : bounds.x1 + 3 - d;
+    const a = fade(x);
+    if (a <= 0) continue;
+    add(walkers[i % walkers.length].id, walkPose('walk', i), dir > 0 ? Math.PI / 2 : -Math.PI / 2, x, i % 2 ? 16.95 : 17.3,
+      bob('walk', i), 1, { scale: a });
   }
   const rooms = hs.rooms.filter(Boolean).length;
   SEATS.slice(0, Math.min(SEATS.length, 2 + rooms)).forEach(([x, z, face], i) => {
     if (walkers.length) add(walkers[(i + 2) % walkers.length].id, 'sit', face, x, z, 0.18);
   });
 
-  // traffic
+  // traffic: smooth (tweened) — cars drive across the base and shrink away at its ends
   const cars = theme.palette.cars ?? [];
-  [[23.9, 1, 2.4, 0], [25.3, -1, 2.0, 17], [23.9, 1, 2.4, 30]].forEach(([z, dir, speed, off], i) => {
+  [[18.2, 1, 2.4, 0], [19.4, -1, 2.0, 11]].forEach(([z, dir, speed, off], i) => {
     if (!cars.length) return;
-    const d = (now * speed + off) % 110;
-    const x = dir > 0 ? -45 + d : 60 - d;
+    const d = (now * speed + off) % (span + 12);
+    const x = dir > 0 ? bounds.x0 - 6 + d : bounds.x1 + 6 - d;
+    const a = fade(x);
+    if (a <= 0) return;
     const f = pack.chars[`car${i % cars.length}-idle-${dir > 0 ? 'px' : 'nx'}`];
-    if (f) out.push({ foot: [x - 1, x + 1, z - 0.5, z + 0.5], x, z, y: -0.5, frame: f, alpha: 1, car: true });
+    if (f) out.push({ foot: [x - 1, x + 1, z - 0.5, z + 0.5], x, z, y: -0.5, frame: f, alpha: 1, scale: a, car: true });
   });
   return out;
 }

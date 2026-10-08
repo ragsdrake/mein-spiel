@@ -14,19 +14,22 @@ import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'reac
 import { useSharedValue } from 'react-native-reanimated';
 import {
   BAR_MAX_LEVEL, P, RECEPTION_MAX_LEVEL, ROOMS, ROOM_MAX_LEVEL, attractionSpots, barUpgradeCost,
-  receptionUpgradeCost, roomUpgradeCost,
+  diorama, receptionUpgradeCost, roomUpgradeCost,
 } from '../../game/config';
 import { CAM_BOUNDS, cam } from '../../game/camera';
 import { fmt } from '../../game/format';
 import { burst, intro, useFx } from '../../game/fx';
 import { getHotel } from '../../game/hotels';
 import { toGround, toScreen, viewFor } from '../../game/iso';
-import { sim, step, tapGuest, tapRoom } from '../../game/sim';
+import { currentEvent } from '../../game/events';
+import { collectItem, sim, step, tapGuest, tapRoom } from '../../game/sim';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import { EventFx } from '../scene/Fx';
 import { collectActors, drawFrame, stationLevel } from './draw';
-import { drawBadge, drawMoney, drawPuddle, initOverlay, spawnBurst, stepBurst } from './overlay';
+import {
+  drawBadge, drawCollectible, drawEventSky, drawMoney, drawPuddle, initOverlay, spawnBurst, stepBurst,
+} from './overlay';
 import { loadPack } from './pack';
 
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -84,15 +87,16 @@ export default function IsoScene() {
   // frame the building on entering a hotel (wings are wider)
   useEffect(() => {
     const n = getHotel(hotelId).rooms.length;
-    // start close on the building; zoom-out and panning stop at its edges,
-    // so the surroundings stay a frame instead of taking over the screen
+    // start close on the building; zoom-out and panning stop at the edges of
+    // the diorama base, so the hotel always fills the screen
     const wide = n > 6;
+    const d = diorama(n);
     cam.x = wide ? 9.4 : 6.9;
     cam.z = wide ? 6.4 : 6.6;
     cam.zoom = wide ? 1.25 : 1.35;
     Object.assign(CAM_BOUNDS, {
-      minX: 2, maxX: wide ? 18 : 13, minZ: 2, maxZ: 13.5,
-      minZoom: wide ? 0.85 : 0.95, maxZoom: 2.6,
+      minX: d.x0 + 3, maxX: d.x1 - 3, minZ: d.z0 + 3, maxZ: d.z1 - 4,
+      minZoom: wide ? 0.72 : 0.85, maxZoom: 2.6,
     });
   }, [hotelId]);
 
@@ -106,6 +110,7 @@ export default function IsoScene() {
     const prev = new Map();
     const bursts = [];
     let introT = 0;
+    let skyPaint = null;
     let introStarted = false;
     let last = null;
     let raf;
@@ -168,12 +173,21 @@ export default function IsoScene() {
       const { width: W, height: H } = size.current;
       const v = viewFor(pack.ppu, W, H, 0.6 + 0.4 * e, (1 - e) * 3, (1 - e) * 3);
       viewRef.current = v;
-      const actors = collectActors(pack, theme, hs, now, store.starsOf(hotelId));
+      const actors = collectActors(pack, theme, hs, now, store.starsOf(hotelId), diorama(hs.rooms.length));
 
       initOverlay();
       const rec = Skia.PictureRecorder();
       const c = rec.beginRecording(Skia.XYWHRect(0, 0, W, H));
-      c.drawColor(Skia.Color(theme.palette.bg));
+      // soft pastel sky behind the floating diorama
+      skyPaint ??= Skia.Paint();
+      skyPaint.setShader(Skia.Shader.MakeLinearGradient(
+        { x: 0, y: 0 }, { x: 0, y: H },
+        [Skia.Color(theme.palette.skyTop), Skia.Color(theme.palette.skyBottom)], null, 0,
+      ));
+      c.drawRect(Skia.XYWHRect(0, 0, W, H), skyPaint);
+      initOverlay();
+      const ev = currentEvent();
+      drawEventSky(c, W, H, ev, now);
       drawFrame(c, { pack, theme, hs, view: v, now, pops, building, actors, spots });
 
       // puddles + badges
@@ -217,15 +231,20 @@ export default function IsoScene() {
         if (!g) continue;
         const show = g.tip ? 'tip' : g.bubble;
         if (show) {
-          const floats = !pack.chars[`${g.type}-walkA-pz`];
+          const floats = !pack.chars[`${g.type}-walk0-pz`];
           const [x, y] = toScreen(v, g.pos[0], g.pos[1], a.y + (floats ? 1.55 : 2.0) + Math.abs(Math.sin(now * 3 + g.phase)) * 0.12);
           drawBadge(c, show, x, y, show === 'zzz' ? 15 : r);
         }
         const [gx, gy] = toScreen(v, g.pos[0], g.pos[1], a.y + 0.9);
         tg.push({ kind: 'guest', id: g.id, at: [gx, gy], r: 30, prio: show && show !== 'zzz' ? 2 : 0 });
       }
+      // live-event collectibles
+      for (const it of sim.items) {
+        drawCollectible(c, v, it, now, ev);
+        tg.push({ kind: 'item', id: it.id, at: toScreen(v, it.pos[0], it.pos[1], 0.55), r: 34, prio: 3 });
+      }
       // money pop-ups
-      for (const f of sim.fx.values()) drawMoney(c, v, font, f, `+${fmt(f.amount)}`);
+      for (const f of sim.fx.values()) drawMoney(c, v, font, f, f.kind === 'event' ? `+${f.amount} ★` : `+${fmt(f.amount)}`, ev);
       // particles
       for (let i = bursts.length - 1; i >= 0; i--) {
         if (!stepBurst(c, v, bursts[i], now, dt)) bursts.splice(i, 1);
@@ -255,6 +274,11 @@ export default function IsoScene() {
     const hits = targets.current.filter(t => dist(t) < t.r).sort((a, b) => (b.prio ?? 1) - (a.prio ?? 1) || dist(a) - dist(b));
     const ui = useUi.getState();
     for (const t of hits) {
+      if (t.kind === 'item') {
+        const it = collectItem(t.id);
+        if (it) burst('sparkle', [it.pos[0], 0.8, it.pos[1]]);
+        return;
+      }
       if (t.kind === 'guest' && tapGuest(t.id)) return;
       if (t.kind === 'puddle') { tapRoom(t.room); return; }
       if (t.kind === 'room') { ui.openUpgrade('room', t.room); return; }
