@@ -1,0 +1,132 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Stiltest: Flach-geometrisch</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}svg{display:block}</style></head>
+<body>
+<!-- Stiltest 2 – angelehnt an Phineas und Ferb: flache Farbflächen ohne Verläufe, dünne schwarze
+     Linien, Figuren aus Grundformen (Dreieck-, Rechteck-, Ovalkopf), runde Kulleraugen, harte
+     Bodenschatten, Vorort-Garten mit Zaun. Eigene Figuren. -->
+<svg id="s" width="432" height="936" viewBox="0 0 432 936" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const K = 'stroke="#111" stroke-width="2.2" stroke-linejoin="round"';
+let out = '';
+const add = (s) => { out += s; };
+const eye = (x, y, r = 7, lx = 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" ${K}/><circle cx="${x + lx}" cy="${y}" r="${r * 0.32}" fill="#111"/>`;
+
+// sky, sun, flat clouds
+add(`<rect width="432" height="936" fill="#7ec8f0"/>`);
+add(`<circle cx="360" cy="80" r="34" fill="#ffe14a" ${K}/>`);
+for (const [x, y, w] of [[40, 70, 110], [190, 40, 80], [250, 150, 120]]) {
+  add(`<path d="M${x} ${y} h${w} a14 14 0 0 0 -14 -16 a22 22 0 0 0 -40 -8 a18 18 0 0 0 -34 10 a14 14 0 0 0 -12 14z" fill="#fff" ${K}/>`);
+}
+// distant houses + trees
+add(`<rect x="0" y="300" width="432" height="60" fill="#9fd47a" ${K}/>`);
+for (const [x, w, c, r] of [[-10, 90, '#f2c46a', '#c4503a'], [330, 110, '#a8c8f0', '#4a6ab0']]) {
+  add(`<rect x="${x}" y="230" width="${w}" height="80" fill="${c}" ${K}/><path d="M${x - 8} 232 L${x + w / 2} 190 L${x + w + 8} 232z" fill="${r}" ${K}/>
+       <rect x="${x + 16}" y="250" width="20" height="20" fill="#bfe8ff" ${K}/>`);
+}
+
+// the hotel: tall flat facade with simple shapes
+add(`<g>
+  <rect x="96" y="150" width="240" height="250" fill="#b89ae6" ${K}/>
+  <path d="M84 152 L216 70 L348 152z" fill="#5a3a9a" ${K}/>
+  <rect x="252" y="80" width="26" height="50" fill="#5a3a9a" ${K}/>
+  <circle cx="216" cy="124" r="20" fill="#ffe98a" ${K}/>
+  ${[0, 1].map(r => [0, 1, 2].map(c => `<rect x="${120 + c * 66}" y="${176 + r * 74}" width="42" height="48" fill="#ffe98a" ${K}/>
+     <line x1="${141 + c * 66}" y1="${176 + r * 74}" x2="${141 + c * 66}" y2="${224 + r * 74}" stroke="#111" stroke-width="2"/>`).join('')).join('')}
+  <rect x="186" y="320" width="60" height="80" fill="#d0603a" ${K}/>
+  <circle cx="234" cy="362" r="4" fill="#ffd24a" ${K}/>
+  <rect x="150" y="302" width="132" height="22" fill="#fff" ${K}/>
+  <text x="216" y="319" font-family="Inter" font-weight="800" font-size="15" text-anchor="middle" fill="#5a3a9a">SPUKHOTEL</text>
+</g>`);
+
+// lawn + the iconic backyard fence (here: wooden, purple)
+add(`<rect x="0" y="400" width="432" height="536" fill="#7cc85a" ${K}/>`);
+for (let i = 0; i < 18; i++) {
+  const x = i * 25 - 4;
+  add(`<path d="M${x} 470 v-58 l11 -12 l11 12 v58z" fill="#e8d8ff" ${K}/>`);
+}
+add(`<rect x="-4" y="424" width="440" height="10" fill="#e8d8ff" ${K}/><rect x="-4" y="450" width="440" height="10" fill="#e8d8ff" ${K}/>`);
+// big round tree, flat
+add(`<rect x="356" y="460" width="22" height="120" fill="#a06a3a" ${K}/><circle cx="367" cy="440" r="62" fill="#3fa046" ${K}/>
+     <circle cx="330" cy="420" r="8" fill="#ff8a3a" ${K}/><circle cx="392" cy="470" r="8" fill="#ff8a3a" ${K}/>`);
+// path stones
+for (let i = 0; i < 5; i++) add(`<ellipse cx="${216 + (i % 2 ? 10 : -10)}" cy="${490 + i * 44}" rx="26" ry="10" fill="#d8d0c0" ${K}/>`);
+
+// characters: flat shapes, thin outlines, hard oval shadows
+const shadow = (x, y, w) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w * 0.22}" fill="#5aa040"/>`;
+// skeleton concierge — triangle head pointing forward (profile)
+function triangleHead(x, y) {
+  return `<g>${shadow(x, y + 132, 28)}
+    <rect x="${x - 6}" y="${y + 92}" width="5" height="40" fill="#f4f0e6" ${K}/><rect x="${x + 4}" y="${y + 92}" width="5" height="40" fill="#f4f0e6" ${K}/>
+    <rect x="${x - 10}" y="${y + 130}" width="12" height="5" fill="#111"/><rect x="${x + 1}" y="${y + 130}" width="12" height="5" fill="#111"/>
+    <rect x="${x - 14}" y="${y + 40}" width="30" height="56" fill="#d8344a" ${K}/>
+    <path d="M${x - 2} ${y + 40} l3 12 l3 -12" fill="#fff" ${K}/>
+    <line x1="${x + 14}" y1="${y + 52}" x2="${x + 34}" y2="${y + 76}" stroke="#111" stroke-width="5"/>
+    <line x1="${x + 14}" y1="${y + 52}" x2="${x + 34}" y2="${y + 76}" stroke="#f4f0e6" stroke-width="3"/>
+    <rect x="${x + 28}" y="${y + 66}" width="18" height="24" fill="#fff" ${K}/>
+    <path d="M${x - 20} ${y + 40} L${x - 20} ${y - 6} L${x + 46} ${y + 40}z" fill="#f4f0e6" ${K}/>
+    ${eye(x - 4, y + 14, 9, 3)}
+    <line x1="${x + 8}" y1="${y + 32}" x2="${x + 24}" y2="${y + 34}" stroke="#111" stroke-width="2"/>
+    <rect x="${x - 24}" y="${y - 22}" width="26" height="16" fill="#2a2440" ${K}/><rect x="${x - 30}" y="${y - 8}" width="38" height="5" fill="#2a2440" ${K}/>
+  </g>`;
+}
+// vampire guest — tall rectangle head
+function rectHead(x, y) {
+  return `<g>${shadow(x, y + 150, 30)}
+    <rect x="${x - 8}" y="${y + 104}" width="6" height="44" fill="#2a2440" ${K}/><rect x="${x + 4}" y="${y + 104}" width="6" height="44" fill="#2a2440" ${K}/>
+    <path d="M${x - 30} ${y + 112} L${x - 16} ${y + 50} L${x + 18} ${y + 50} L${x + 32} ${y + 112}z" fill="#c01a30" ${K}/>
+    <rect x="${x - 14}" y="${y + 50}" width="30" height="58" fill="#2a2440" ${K}/>
+    <path d="M${x - 4} ${y + 50} l5 8 l5 -8" fill="#fff" ${K}/>
+    <rect x="${x - 16}" y="${y - 30}" width="34" height="80" fill="#cfd8f0" ${K}/>
+    <path d="M${x - 16} ${y - 30} h34 v14 l-17 -6 l-17 6z" fill="#2a2440" ${K}/>
+    ${eye(x - 3, y, 8, 2)}${eye(x + 13, y, 8, 2)}
+    <line x1="${x - 4}" y1="${y + 30}" x2="${x + 12}" y2="${y + 30}" stroke="#111" stroke-width="2"/>
+    <path d="M${x - 2} ${y + 30} l2 5 l2 -5 M${x + 8} ${y + 30} l2 5 l2 -5" fill="#fff" ${K}/>
+  </g>`;
+}
+// ghost guest — perfect oval with a wavy hem
+function ovalGhost(x, y, s = 1) {
+  return `<g transform="translate(${x},${y}) scale(${s})">${shadow(0, 78, 24)}
+    <path d="M-28 30 a28 40 0 0 1 56 0 v34 l-9 -8 l-9 8 l-10 -8 l-10 8 l-9 -8 l-9 8z" fill="#fff" ${K}/>
+    ${eye(-8, 18, 8, 2)}${eye(10, 18, 8, 2)}
+    <ellipse cx="2" cy="42" rx="7" ry="5" fill="#111"/>
+  </g>`;
+}
+// little pumpkin kid — circle head + triangle body (and a speech bubble)
+function pumpkinKid(x, y) {
+  return `<g>${shadow(x, y + 98, 22)}
+    <path d="M${x - 22} ${y + 92} L${x} ${y + 36} L${x + 22} ${y + 92}z" fill="#4a8ae0" ${K}/>
+    <rect x="${x - 8}" y="${y + 90}" width="5" height="10" fill="#111"/><rect x="${x + 4}" y="${y + 90}" width="5" height="10" fill="#111"/>
+    <circle cx="${x}" cy="${y + 14}" r="26" fill="#ff8a2a" ${K}/>
+    <path d="M${x - 2} ${y - 12} q4 -10 10 -10" stroke="#3a8a2a" stroke-width="5" fill="none"/>
+    ${eye(x - 9, y + 10, 7, 1)}${eye(x + 9, y + 10, 7, 1)}
+    <path d="M${x - 10} ${y + 26} q10 8 20 0" stroke="#111" stroke-width="2.2" fill="none"/>
+  </g>`;
+}
+add(triangleHead(86, 540));
+add(rectHead(300, 600));
+add(ovalGhost(200, 640, 1.05));
+add(pumpkinKid(110, 760));
+add(ovalGhost(340, 790, .8));
+
+// speech bubble (flat, black outline)
+add(`<g>
+  <path d="M40 520 h190 a14 14 0 0 1 14 14 v50 a14 14 0 0 1 -14 14 h-110 l-22 22 l2 -22 h-60 a14 14 0 0 1 -14 -14 v-50 a14 14 0 0 1 14 -14z" fill="#fff" ${K} transform="translate(0,-140)"/>
+  <text x="137" y="410" font-family="Inter" font-weight="800" font-size="15" text-anchor="middle" fill="#111">Heute bauen wir</text>
+  <text x="137" y="430" font-family="Inter" font-weight="800" font-size="15" text-anchor="middle" fill="#111">das gruseligste Hotel!</text>
+</g>`);
+
+// flat HUD: pill counters and a big round play-style button
+add(`<g>
+  <rect x="12" y="14" width="160" height="44" rx="22" fill="#fff" ${K}/><circle cx="36" cy="36" r="15" fill="#ffd24a" ${K}/>
+  <text x="62" y="43" font-family="Inter" font-weight="800" font-size="20" fill="#111">12.450</text>
+  <rect x="260" y="14" width="160" height="44" rx="22" fill="#fff" ${K}/><path d="M282 26 l8 16 l-8 4 l-8 -4z" fill="#c9a4f4" ${K}/>
+  <text x="304" y="43" font-family="Inter" font-weight="800" font-size="20" fill="#111">38</text>
+  <rect x="96" y="866" width="240" height="54" rx="27" fill="#ff8a2a" ${K}/>
+  <text x="216" y="901" font-family="Inter" font-weight="800" font-size="22" text-anchor="middle" fill="#fff" stroke="#111" stroke-width="3" paint-order="stroke">ZIMMER BAUEN</text>
+</g>`);
+
+document.getElementById('s').innerHTML = out;
+window.__done = true;
+</script>
+</body></html>
