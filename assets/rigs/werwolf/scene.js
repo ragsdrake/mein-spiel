@@ -1,9 +1,9 @@
 // Kuechenszene (1200 x 800) um das WolfRig: Kessel, Feuer, Dampf, Blasen, Kerzenlicht.
 const KitchenScene = (() => {
-  const HOME = 735, FLOOR = 705, K = 0.62;
+  const HOME = 775, FLOOR = 705, K = 0.62;
   const POT = { x: 335, y: 480, d: 330 }; // Kessel-Bild ist quadratisch
   const STEW = { x: POT.x + POT.d * 0.505, y: POT.y + POT.d * 0.3, rx: POT.d * 0.29, ry: POT.d * 0.062 };
-  const AUTO = [['kochen', 5.5], ['probieren', 4.2], ['jubeln', 2.58], ['ruhe', 1.6], ['winken', 2.8], ['gehen', 6.5]];
+  const AUTO = [['kochen', 6.1], ['probieren', 4.6], ['jubeln', 2.58], ['ruhe', 1.6], ['winken', 2.8], ['gehen', 6.5]];
   const { sin, cos, PI } = Math;
 
   class Scene {
@@ -20,7 +20,7 @@ const KitchenScene = (() => {
         const away = this.want !== 'gehen';
         if (away) this.dir = this.cx > HOME ? -1 : 1;
         this.cx += this.dir * 98 * dt;
-        if (!away) { if (this.cx > 985) this.dir = -1; if (this.cx < 700) this.dir = 1; }
+        if (!away) { if (this.cx > 1000) this.dir = -1; if (this.cx < 740) this.dir = 1; }
         if (away && Math.abs(this.cx - HOME) < 4) { this.cx = HOME; p.play(this.want); }
       } else if (this.want !== p.clip) { if (this.want === 'gehen') this.dir = 1; p.play(this.want); }
       p.step(dt);
@@ -78,7 +78,7 @@ const KitchenScene = (() => {
 
       let potDone = false;
       const pot = () => { const m = c.getTransform(); c.setTransform(base); this.pot(c); c.setTransform(m); potDone = true; };
-      const spoon = (drawSpoon) => {
+      const spoon = (drawSpoon, inStew) => {
         const m = c.getTransform(); c.save(); c.setTransform(base);
         c.beginPath(); c.rect(0, 0, 1200, STEW.y + 5); c.clip(); c.setTransform(m); drawSpoon(); c.restore();
       };

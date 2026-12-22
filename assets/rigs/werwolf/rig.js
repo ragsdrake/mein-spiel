@@ -12,14 +12,15 @@ const WolfRig = (() => {
     torso: { r: [564, 518, 494, 400], p: [235, 352], s: 0.9 },
     schwanz: { r: [1191, 590, 341, 323], p: [48, 222], s: 0.95 },
     loeffel: { r: [1758, 485, 159, 451], p: [46, 340], e: [98, 60], s: 0.78 },
-    oberarm: { r: [132, 956, 225, 352], p: [150, 58], e: [126, 270], s: 0.66 },
-    faust: { r: [685, 961, 219, 329], p: [128, 56], e: [88, 250], s: 0.72 },
-    pfote: { r: [1201, 957, 234, 349], p: [92, 285], e: [118, 125], s: 0.72 },
+    oberarm: { r: [132, 956, 225, 352], p: [150, 58], e: [126, 270], s: 0.7 },
+    faust: { r: [685, 961, 219, 329], p: [128, 56], e: [88, 250], s: 0.74 },
+    pfote: { r: [1201, 957, 234, 349], p: [92, 285], e: [118, 125], s: 0.74 },
     bein: { r: [1646, 960, 310, 337], p: [172, 62], e: [150, 325], s: 0.66 },
   };
   const len = (q) => Math.hypot(q.e[0] - q.p[0], q.e[1] - q.p[1]) * q.s;
   const L1 = len(P.oberarm);
   const L2 = len(P.faust);
+  const SPOON = Math.atan2(P.loeffel.e[0] - P.loeffel.p[0], P.loeffel.p[1] - P.loeffel.e[1]); // Eigenneigung im Bild
   const sin = Math.sin, PI = Math.PI, abs = Math.abs;
   const mix = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -28,35 +29,40 @@ const WolfRig = (() => {
   const base = (t) => ({
     x: 0, hy: 0, lean: 0, sq: 0.012 * sin(t * 2.4), head: 0.02 * sin(t * 1.2), headY: 2 * sin(t * 2.4 - 0.5),
     hat: 0.02 * sin(t * 1.2 - 0.7), tail: 0.12 * sin(t * 2.2),
-    bl: 1, br: -1, lx: -46, ly: 205 + 3 * sin(t * 2.4), rx: 52, ry: 205 + 3 * sin(t * 2.4),
-    flx: 0, fly: 0, frx: 0, fry: 0, spoon: PI, face: 'neutral', open: false, hold: false, flip: 1,
+    bl: 1, br: -1, lx: -34, ly: 246 + 3 * sin(t * 2.4), rx: 40, ry: 246 + 3 * sin(t * 2.4),
+    flx: 0, fly: 0, frx: 0, fry: 0, sh: 0, bx: -272, by: 196, turn: 0, free: 0, face: 'neutral', open: false, hold: false, flip: 1,
   });
   const blinkAt = (t) => (t % 3.7) < 0.13 || ((t % 7.4) > 1.9 && (t % 7.4) < 2.02);
 
   const CLIPS = {
     ruhe(t) { const p = base(t); if (blinkAt(t)) p.face = 'blink'; return p; },
     kochen(t) {
-      const p = base(t), a = t * 3.4;
-      p.hold = true; p.bl = 0.45;
-      p.lx = -176 + 40 * Math.cos(a); p.ly = 26 + 13 * sin(a);
-      p.lean = -0.05 - 0.035 * Math.cos(a); p.x = -5 * Math.cos(a);
-      p.head = -0.02 - 0.045 * Math.cos(a - 0.5); p.hat = 0.05 * Math.cos(a - 1.1);
-      p.tail = 0.2 * sin(a - 0.6); p.hy = 3 * sin(a * 2);
-      p.spoon = PI + 0.2 * Math.cos(a);
-      p.rx = 74; p.ry = 150 + 5 * sin(a);
+      const p = base(t), a = t * 3.1, c = Math.cos(a), z = sin(a);
+      p.hold = true; p.bl = -1;
+      // Hand kreist flach ueber dem Topf, der Loeffelkopf (bx, by) zieht groessere Kreise im Eintopf
+      p.lx = -246 + 24 * Math.cos(a + 0.35); p.ly = -30 + 12 * sin(a + 0.35);
+      p.bx = -272 + 62 * c; p.by = 196 + 13 * z;
+      // Oberkoerper und Schulter arbeiten mit, der Kopf schaut dem Loeffel nach
+      p.lean = -0.07 - 0.03 * Math.cos(a + 0.6); p.x = 6 * Math.cos(a + 0.6); p.sh = 5 * z;
+      p.head = 0.01 - 0.03 * Math.cos(a - 0.3); p.hat = 0.035 * Math.cos(a - 1);
+      p.tail = 0.14 * sin(a - 0.8); p.hy = 2 * z;
+      p.rx = 26; p.ry = 196 + 3 * z; p.br = -0.72;
       if (blinkAt(t)) p.face = 'blink';
       return p;
     },
     probieren(t) {
-      const u = t % 4.2, p = CLIPS.kochen(t), q = base(t);
-      const up = smooth(0.7, 1.4, u) * (1 - smooth(3.4, 4.1, u));
-      const yum = smooth(1.7, 1.95, u) * (1 - smooth(3.2, 3.5, u));
-      for (const k of ['lean', 'x', 'head', 'hat', 'hy', 'rx', 'ry', 'tail']) p[k] = mix(p[k], q[k], up);
-      p.lx = mix(p.lx, -92, up); p.ly = mix(p.ly, 66, up) + 50 * yum; p.bl = mix(0.45, -1, up);
-      p.spoon = mix(p.spoon, 0.82, up) - 0.25 * yum;
-      p.head += 0.07 * yum * sin(t * 13) - 0.05 * up; p.tail += 0.35 * yum * sin(t * 16);
-      p.hy += -9 * yum * abs(sin(t * 8));
-      p.face = yum > 0.4 ? 'lecken' : up > 0.6 && u < 2 ? 'lachen' : p.face === 'blink' ? 'blink' : 'neutral';
+      const u = t % 4.6, p = CLIPS.kochen(t), q = base(t);
+      const lift = smooth(0.5, 1.0, u) * (1 - smooth(3.9, 4.4, u)); // erst senkrecht aus dem Topf
+      const turn = smooth(0.9, 1.55, u) * (1 - smooth(3.35, 3.95, u)); // dann zum Mund drehen
+      const yum = smooth(1.95, 2.2, u) * (1 - smooth(3.1, 3.35, u));
+      for (const k of ['lean', 'x', 'head', 'hat', 'hy', 'sh', 'tail']) p[k] = mix(p[k], q[k], lift);
+      p.lx = mix(mix(p.lx, -236, lift), -176, turn); p.ly = mix(mix(p.ly, -118, lift), 44, turn);
+      // Loeffelrichtung: im Topf durch den Loeffelkopf bestimmt, danach frei gedreht
+      p.turn = turn; p.free = lift;
+      p.lx -= 34 * yum; p.ly += 52 * yum;
+      p.head += 0.05 * yum * sin(t * 12) - 0.05 * turn; p.tail += 0.3 * yum * sin(t * 15);
+      p.hy += -7 * yum * abs(sin(t * 7.5));
+      p.face = yum > 0.3 ? 'lecken' : turn > 0.5 && u < 2.1 ? 'lachen' : p.face === 'blink' ? 'blink' : 'neutral';
       return p;
     },
     winken(t) {
@@ -145,7 +151,7 @@ const WolfRig = (() => {
       const u = (x - P.torso.p[0]) * ts * sx, v = (y - P.torso.p[1]) * ts * sy;
       return [u * co - v * si, hipY + u * si + v * co];
     };
-    const tail = T(375, 300), sl = T(74, 128), sr = T(404, 126), neck = T(222, 62);
+    const tail = T(375, 300), sl = T(78, 136), sr = T(400, 134), neck = T(222, 62);
 
     part('schwanz', tail[0], tail[1], lean + pose.tail + 0.1);
     bones.push([tail[0], tail[1], tail[0] + 200 * Math.cos(pose.tail - 0.6), tail[1] + 200 * sin(pose.tail - 0.6)]);
@@ -159,20 +165,28 @@ const WolfRig = (() => {
     part('torso', 0, hipY, lean, sx, sy);
     bones.push([0, hipY, neck[0], neck[1]]);
 
+    sl[0] += pose.sh || 0;
     const lh = ik(sl[0], sl[1], sl[0] + pose.lx, sl[1] + pose.ly, pose.bl);
     const rh = ik(sr[0], sr[1], sr[0] + pose.rx, sr[1] + pose.ry, pose.br);
     const armR = () => {
       bone('oberarm', sr[0], sr[1], rh.ex, rh.ey, true, L1);
       bone(pose.open ? 'pfote' : 'faust', rh.ex, rh.ey, rh.hx, rh.hy, true, L2);
     };
-    const armL = () => {
-      bone('oberarm', sl[0], sl[1], lh.ex, lh.ey, false, L1);
-      if (pose.hold && opt.spoon) opt.spoon(() => part('loeffel', lh.hx, lh.hy, pose.spoon - 0.1));
-      else if (pose.hold) part('loeffel', lh.hx, lh.hy, pose.spoon - 0.1);
+    const upperL = () => bone('oberarm', sl[0], sl[1], lh.ex, lh.ey, false, L1);
+    const lowerL = () => {
+      if (pose.hold) {
+        // Loeffel zeigt von der Hand zum Kopf im Eintopf; beim Probieren dreht er aussen herum zum Mund
+        const stir = Math.atan2(sl[0] + pose.bx - lh.hx, -(sl[1] + pose.by - lh.hy));
+        const down = stir < 0 ? stir + 2 * PI : stir;
+        const rot = mix(mix(down, PI, pose.free), 0.92, pose.turn) - SPOON;
+        const drawSpoon = () => part('loeffel', lh.hx, lh.hy, rot);
+        if (opt.spoon) opt.spoon(drawSpoon, pose.free < 0.05); else drawSpoon();
+      }
       bone(pose.open && pose.ly < 0 ? 'pfote' : 'faust', lh.ex, lh.ey, lh.hx, lh.hy, false, L2);
     };
-    const raisedL = pose.hold;
-    if (!raisedL) armL();
+    if (pose.hold && opt.beforeFrontArm) opt.beforeFrontArm();
+    upperL();
+    if (!pose.hold) lowerL();
     armR();
     const hr = lean * 0.4 + pose.head, hx = neck[0], hy = neck[1] + pose.headY;
     part(pose.face, hx, hy, hr);
@@ -180,7 +194,8 @@ const WolfRig = (() => {
     const hatX = hx + ox * Math.cos(hr) - oy * sin(hr), hatY = hy + ox * sin(hr) + oy * Math.cos(hr);
     part('hut', hatX, hatY, hr + pose.hat + 0.02);
     bones.push([hx, hy, hatX, hatY], [hatX, hatY, hatX + 170 * sin(hr + pose.hat), hatY - 170]);
-    if (raisedL) { if (opt.beforeFrontArm) opt.beforeFrontArm(); armL(); }
+    if (pose.hold) lowerL();
+    if (opt.probe) opt.probe({ sl, sr, lh, rh, head: [hx, hy - 120], neck });
 
     if (opt.bones) {
       ctx.lineCap = 'round';
