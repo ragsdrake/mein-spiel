@@ -81,6 +81,8 @@ function creditCoins(s, hotelId, gain) {
 }
 
 let passiveCarry = 0;
+const NO_EVENT = {};
+let freshEvent = { from: null, value: {} };
 
 /** A blocked storage (private browsing, embedded page) must not keep the game from starting. */
 const storage = {
@@ -128,8 +130,13 @@ const useHotel = create(persist((set, get) => {
     /** Event progress for the running event (a new run starts at zero). */
     eventProgress() {
       const ev = currentEvent();
-      const e = get().event ?? {};
-      return e.key === ev.key ? e : { key: ev.key, points: 0, claimed: [], seen: e.seen, trophies: e.trophies ?? 0 };
+      const e = get().event ?? NO_EVENT;
+      if (e.key === ev.key) return e;
+      // same object until something changes: components select it directly
+      if (freshEvent.from !== e || freshEvent.value.key !== ev.key) {
+        freshEvent = { from: e, value: { key: ev.key, points: 0, claimed: [], seen: e.seen, trophies: e.trophies ?? 0 } };
+      }
+      return freshEvent.value;
     },
     eventAdd(points) {
       const e = get().eventProgress();

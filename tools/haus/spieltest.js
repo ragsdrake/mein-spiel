@@ -65,8 +65,15 @@ const server = http.createServer((q, r) => {
   await p.waitForTimeout(300); const gekauft = (await state()).rooms[0] > lvl0; await shot('gekauft'); await p.touchscreen.tap(W / 2, 24); await p.waitForTimeout(500);
   await p.getByLabel('Gäste', { exact: true }).tap(); await p.waitForTimeout(600); await p.getByText('Huschi').tap(); await p.waitForTimeout(300); await shot('album'); await p.touchscreen.tap(W / 2, 60); await p.waitForTimeout(400);
   await p.getByLabel('Personal').tap(); await p.waitForTimeout(600); await shot('personal');
+  // jedes Menue einmal oeffnen, dabei darf nichts weiss werden
+  await p.evaluate(() => { const S = globalThis.__haus.useHotel; S.setState({ event: { key: null, points: 0, claimed: [], seen: null, trophies: 0 } }); });
+  const leer = [];
+  for (const sheet of ['rooms', 'ops', 'staff', 'quests', 'shop', 'settings', 'event']) {
+    await p.evaluate(x => globalThis.__haus.useUi.getState().openSheet(x), sheet); await p.waitForTimeout(350); if (sheet === 'event') await shot('event');
+    if (!(await p.getByText('SPUK').count())) leer.push(sheet);
+  }
   const saved = await state(); await p.reload(); await p.waitForTimeout(2500); const back = await state();
   const fps = await p.evaluate(() => new Promise(r => { let k = 0; const t0 = performance.now(); const f = () => { k++; performance.now() - t0 < 2000 ? requestAnimationFrame(f) : r(k / 2); }; f(); }));
-  console.log(JSON.stringify({ groesse: size, gezogen: dragged, angekommen: assigned, karte, gekauft, verdient: last.earned, serie: last.series, energie: last.energy, spuk: last.chases, nachNeuladen: back.earned >= saved.earned, fps, fehler: [...new Set(errors)].slice(0, 5) }));
+  console.log(JSON.stringify({ groesse: size, gezogen: dragged, angekommen: assigned, karte, gekauft, verdient: last.earned, serie: last.series, energie: last.energy, spuk: last.chases, menuesLeer: leer, nachNeuladen: back.earned >= saved.earned, fps, fehler: [...new Set(errors)].slice(0, 5) }));
   await b.close(); server.close();
 })().catch(e => { console.error('FEHLER', e.message); process.exit(1); });
