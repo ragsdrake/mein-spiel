@@ -9,6 +9,8 @@ const useUi = create((set) => ({
   focusRoom: null,
   /** Station for the upgrade card: { kind: 'room' | 'bar' | 'reception', index? } */
   target:    null,
+  /** True while app/haus.js is open. */
+  dollhouse: false,
   /** Rewarded-ad placeholder: { placement, resolve } while "playing". */
   ad:        null,
   openSheet: (tab, focusRoom = null) => set({ sheet: tab, focusRoom }),

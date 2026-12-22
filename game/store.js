@@ -33,6 +33,13 @@ const makeHotelState = (id) => ({
 
 const emptyStats = () => ({ checkins: 0, drinks: 0, cleans: 0, tips: 0, upgrades: 0, guests: 0, earned: 0 });
 
+/** Progress that only the dollhouse version of Nachtruh uses (game/haus). */
+const makeHaus = () => ({
+  ready: false, intro: false, energy: 0, chases: 0, bestSeries: 0,
+  met: {},       // guest type → perfect stays (decides its story parts)
+  learned: {},   // hints the player no longer needs
+});
+
 const initialState = () => {
   const stats = emptyStats();
   const quests = [];
@@ -50,6 +57,7 @@ const initialState = () => {
     lastSeen:     0,
     seenTutorial: false,
     seenComic:    false,
+    haus:         makeHaus(),
     /** live event progress of the current run (see game/events.js) */
     event:        { key: null, points: 0, claimed: [], seen: null, trophies: 0 },
     settings:     { quality: Platform.OS === 'web' ? 'ultra' : 'medium' },
@@ -73,6 +81,13 @@ function creditCoins(s, hotelId, gain) {
 }
 
 let passiveCarry = 0;
+
+/** A blocked storage (private browsing, embedded page) must not keep the game from starting. */
+const storage = {
+  getItem: async (k) => { try { return await AsyncStorage.getItem(k); } catch { return null; } },
+  setItem: async (k, v) => { try { await AsyncStorage.setItem(k, v); } catch { /* plays on without saving */ } },
+  removeItem: async (k) => { try { await AsyncStorage.removeItem(k); } catch { /* nothing stored */ } },
+};
 
 const useHotel = create(persist((set, get) => {
   /** Immutable update of one hotel's state. */
@@ -140,6 +155,19 @@ const useHotel = create(persist((set, get) => {
         set(s => creditCoins(s, s.activeHotel, amount));
       }
       return true;
+    },
+    // ── dollhouse ──────────────────────────────────────────────────────────
+    hausPatch(patch) {
+      set(s => ({ haus: { ...s.haus, ...(typeof patch === 'function' ? patch(s.haus) : patch) } }));
+    },
+    /** Matching guests needs a choice, so the dollhouse starts with two open rooms. */
+    hausStart() {
+      if (get().haus.ready) return;
+      patchHotel('nachtruh', h => ({ rooms: h.rooms.map((l, i) => (i < 2 ? Math.max(1, l) : l)) }));
+      get().hausPatch({ ready: true });
+    },
+    addGems(n) {
+      set(s => ({ gems: s.gems + n }));
     },
     finishComic() {
       set({ seenComic: true });
@@ -417,7 +445,7 @@ const useHotel = create(persist((set, get) => {
 }, {
   name:    'spukhotel-save-v1',
   version: 2,
-  storage: createJSONStorage(() => AsyncStorage),
+  storage: createJSONStorage(() => storage),
   partialize: ({ offline, starUp, ...rest }) =>
     Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v !== 'function')),
   /** v0 (single hotel) → v2: move the old hotel into hotels.nachtruh. */
@@ -457,6 +485,7 @@ const useHotel = create(persist((set, get) => {
     }));
     merged.stats = { ...emptyStats(), ...(persisted?.stats ?? {}) };
     merged.settings = { ...current.settings, ...(persisted?.settings ?? {}) };
+    merged.haus = { ...current.haus, ...(persisted?.haus ?? {}) };
     merged.event = { ...current.event, ...(persisted?.event ?? {}) };
     // players from before the comic intro have seen the story already
     if (persisted && persisted.seenComic === undefined) merged.seenComic = Boolean(persisted.seenTutorial);

@@ -86,3 +86,7 @@ Neues Hotel hinzufügen: Eintrag in `game/hotels.js` + Datei in `components/scen
 Expo SDK 54 · React Native 0.81 · three.js 0.180 · @react-three/fiber 9 (nativ über `expo-gl`) ·
 postprocessing 6 · Zustand 5 · Reanimated 4 · expo-linear-gradient.
 Standard-Grafik: Web „Ultra“, Handy „Mittel“ – in den Einstellungen umstellbar.
+
+## Hotel Nachtruh als Puppenhaus
+
+Neue Richtung, zurzeit als spielbare Greybox: siehe [`tools/haus/README.md`](tools/haus/README.md).

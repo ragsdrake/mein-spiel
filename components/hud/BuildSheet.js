@@ -413,12 +413,14 @@ function ShopTab() {
 }
 
 function SettingsTab() {
+  const dollhouse = useUi(s => s.dollhouse); // pre-rendered pictures: nothing to choose
   const quality = useHotel(s => s.settings.quality);
   const setQuality = useHotel(s => s.setQuality);
   const resetGame = useHotel(s => s.resetGame);
   const [confirm, setConfirm] = useState(false);
   return (
     <>
+      {!dollhouse && (<>
       <Section title="Grafikqualität" />
       <View style={styles.segment}>
         {Object.entries(QUALITY).map(([id, q]) => (
@@ -431,6 +433,7 @@ function SettingsTab() {
         Hoch: weiche Schatten · Ultra: zusätzlich Leuchteffekte (Bloom) und Kantenglättung.
         Auf älteren Handys lieber „Mittel“.
       </Txt>
+      </>)}
       <Section title="Spielstand" />
       <Row
         icon="restart"

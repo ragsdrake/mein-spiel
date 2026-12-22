@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useMemo, useRef } from 'react';
-import { AppState, PanResponder, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { PanResponder, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomBar from '../components/hud/BottomBar';
 import BuildSheet from '../components/hud/BuildSheet';
@@ -17,7 +17,7 @@ import IntroSplash from '../components/hud/Intro';
 import TopBar from '../components/hud/TopBar';
 import GameView from '../components/GameView';
 import { panBy, zoomBy } from '../game/camera';
-import useHotel from '../game/store';
+import useSessionTracking from '../game/session';
 
 const touchDistance = (touches) =>
   Math.hypot(touches[0].pageX - touches[1].pageX, touches[0].pageY - touches[1].pageY);
@@ -46,31 +46,6 @@ function useCameraGestures(width) {
     },
     onPanResponderTerminationRequest: () => true,
   }), []);
-}
-
-/** Save "last seen" regularly and compute offline earnings on launch / resume. */
-function useSessionTracking() {
-  useEffect(() => {
-    const onHydrated = () => {
-      useHotel.getState().computeOffline();
-      useHotel.getState().touch();
-    };
-    if (useHotel.persist.hasHydrated()) onHydrated();
-    const unsubHydrate = useHotel.persist.onFinishHydration(onHydrated);
-
-    const beat = setInterval(() => useHotel.getState().touch(), 5000);
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        useHotel.getState().computeOffline();
-      }
-      useHotel.getState().touch();
-    });
-    return () => {
-      unsubHydrate();
-      clearInterval(beat);
-      sub.remove();
-    };
-  }, []);
 }
 
 export default function GameScreen() {

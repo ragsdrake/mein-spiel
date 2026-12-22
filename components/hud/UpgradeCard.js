@@ -16,6 +16,7 @@ import {
 import { fmt } from '../../game/format';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
+import TraitTrack from '../haus/TraitTrack';
 import { FONT } from './theme';
 
 const PURPLE = '#5b3fd6';
@@ -153,7 +154,7 @@ function Card({ target }) {
         </View>
         <View style={styles.headText}>
           <Text style={styles.title}>{st.title.toUpperCase()}</Text>
-          <Text style={styles.desc}>{st.text}</Text>
+          <Text style={styles.desc}>{target.text ?? st.text}</Text>
           <View style={styles.row}>
             <Text style={styles.key}>{st.statA[0]}</Text>
             <Icon name="cash" size={16} color={GREEN} />
@@ -202,6 +203,7 @@ function Card({ target }) {
         </View>
       )}
 
+      {target.traits ? <TraitTrack room={target.index} level={st.level} /> : (<>
       <Text style={styles.section}>MEILENSTEINE</Text>
       <View style={styles.track}>
         <View style={styles.trackLine} />
@@ -217,6 +219,8 @@ function Card({ target }) {
           );
         })}
       </View>
+
+      </>)}
 
       <View style={styles.staffRow}>
         <View style={[styles.staffIcon, { backgroundColor: sLvl ? GREEN : '#c8c4d8' }]}>

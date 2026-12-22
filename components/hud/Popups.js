@@ -147,12 +147,12 @@ export function StarUpPopup() {
       actions={<Btn label="Juhu!" onPress={dismiss} />}
     >
       <Txt size={15} color={C.muted} style={styles.center}>
-        Dein Hotel spricht sich im Jenseits herum.
+        {def.starStory?.[starUp.stars - 1] ?? 'Dein Hotel spricht sich im Jenseits herum.'}
       </Txt>
       {guest && (
-        <Txt size={17} style={styles.center}>Neue Gäste: {guest.name} (zahlt ×{guest.mult})</Txt>
+        <Txt size={17} style={styles.center}>Neue Gäste: {guest.name}{def.starStory ? '' : ` (zahlt ×${guest.mult})`}</Txt>
       )}
-      {starUp.stars === 3 && def.id !== 'eispalast' && (
+      {starUp.stars === 3 && def.id !== 'eispalast' && !def.starStory && (
         <Txt size={14} color={C.green} style={styles.center}>Ein neues Hotel kann freigeschaltet werden!</Txt>
       )}
       <View style={styles.starRow}>

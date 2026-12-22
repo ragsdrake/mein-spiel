@@ -1,0 +1,93 @@
+/**
+ * app/haus.js — Spukhotel Nachtruh as a dollhouse (greybox for the fun test).
+ * Same save game, menus, quests and events as the main screen; new are the
+ * house, the wishes, the guests' stories and Herr Sonnenschein (game/haus).
+ */
+
+import { useEffect, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import HausScene from '../components/haus/HausScene';
+import { BottomLine, TopLine } from '../components/haus/HausHud';
+import { Album, Opening, StoryPopup } from '../components/haus/Stories';
+import BuildSheet from '../components/hud/BuildSheet';
+import { AdOverlay, NightSummaryToast, OfflinePopup, StarUpPopup } from '../components/hud/Popups';
+import { applyTempo } from '../game/config';
+import { HAUS_TEMPO, IMG } from '../game/haus/data';
+import { resetHaus } from '../game/haus/sim';
+import useSessionTracking from '../game/session';
+import useHotel from '../game/store';
+import useUi from '../game/ui';
+
+const BAR = 64;
+
+/** The house fills the width; on short screens the sky is cut, never the garden. */
+function fit(w, h, below) {
+  const free = h - below;
+  const s = Math.max(w / IMG.w, Math.min(w / 1000, free / (IMG.h - 20)));
+  return { s, left: (w - IMG.w * s) / 2, top: free - IMG.h * s };
+}
+
+function Game() {
+  const win = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  const [album, setAlbum] = useState(false);
+  const w = Math.min(win.width, win.height * 0.62);
+  const view = fit(w, win.height, BAR + safe.bottom);
+  const intro = useHotel(s => s.haus.intro);
+  useSessionTracking();
+
+  return (
+    <View style={styles.page}>
+      <View style={[styles.phone, { width: w }]}>
+        <HausScene {...view} />
+        <View style={[styles.top, { paddingTop: safe.top }]} pointerEvents="box-none"><TopLine /></View>
+        <View style={[styles.bottom, { paddingBottom: safe.bottom }]}><BottomLine openAlbum={() => setAlbum(true)} /></View>
+        <NightSummaryToast />
+        <BuildSheet />
+        {album && <Album onClose={() => setAlbum(false)} />}
+        <StoryPopup />
+        <StarUpPopup />
+        {intro && <OfflinePopup />}
+        <Opening />
+        <AdOverlay />
+      </View>
+    </View>
+  );
+}
+
+export default function HausScreen() {
+  const [loaded, setLoaded] = useState(() => useHotel.persist.hasHydrated());
+  const [tempo, setTempo] = useState(false);
+  const ready = useHotel(s => s.haus.ready);
+
+  useEffect(() => {
+    // loading may have finished between the first render and this effect
+    if (useHotel.persist.hasHydrated()) setLoaded(true);
+    return useHotel.persist.onFinishHydration(() => setLoaded(true));
+  }, []);
+  // prices of the dollhouse apply only while this screen is open
+  useEffect(() => {
+    const undo = applyTempo(HAUS_TEMPO);
+    useUi.setState({ dollhouse: true });
+    setTempo(true);
+    return () => { undo(); useUi.setState({ dollhouse: false }); };
+  }, []);
+  // first start, and again after "Spielstand zurücksetzen"
+  useEffect(() => {
+    if (!loaded || ready) return;
+    useHotel.setState({ activeHotel: 'nachtruh' });
+    resetHaus();
+    useUi.getState().closeSheet();
+    useHotel.getState().hausStart();
+  }, [loaded, ready]);
+
+  return loaded && tempo && ready ? <Game /> : <View style={styles.page} />;
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#8f94a8', alignItems: 'center' },
+  phone: { flex: 1, overflow: 'hidden', backgroundColor: '#b0b5c4' },
+  top: { position: 'absolute', left: 0, right: 0, top: 0 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#2a1a54' },
+});

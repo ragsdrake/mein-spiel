@@ -7,6 +7,17 @@
  * walls at x = 0 and z = 0 are the "back" walls.
  */
 
+// ─── tempo ───────────────────────────────────────────────────────────────────
+/**
+ * Growth numbers behind the formulas below. The dollhouse (game/haus) pays
+ * more per guest and swaps in its own set with applyTempo(); everything that
+ * shows a price keeps calling the same functions.
+ */
+const TEMPO = {
+  roomPrice: 1.45, roomCost: 30, roomGrowth: 1.75, barPrice: 1.5, barUnlock: 250, barCost: 120, barGrowth: 1.8,
+  deskCost: 80, deskGrowth: 1.9, attraction: [600, 1500, 4000], attractionGrowth: 4,
+};
+
 // ─── hotel rating ────────────────────────────────────────────────────────────
 /** Lifetime earnings (per hotel, before `pm`) needed for 1..5 stars. */
 export const STAR_THRESHOLDS = [300, 2500, 15000, 90000, 600000];
@@ -26,19 +37,18 @@ export function starProgress(earned, pm = 1) {
 // ─── rooms ───────────────────────────────────────────────────────────────────
 export const ROOM_MAX_LEVEL = 10;
 export const ROOM_UNLOCK_COST = [0, 60, 400, 2500, 15000, 90000, 400000, 1500000, 5000000, 16000000];
-export const roomPrice       = (level, pm = 1) => Math.round(10 * pm * Math.pow(1.45, level - 1));
+export const roomPrice       = (level, pm = 1) => Math.round(10 * pm * Math.pow(TEMPO.roomPrice, level - 1));
 export const roomUpgradeCost = (index, level, pm = 1) =>
-  Math.round(30 * pm * Math.pow(1.75, level) * (1 + index * 0.8));
+  Math.round(TEMPO.roomCost * pm * Math.pow(TEMPO.roomGrowth, level) * (1 + index * 0.8));
 export const roomUnlockCost  = (index, pm = 1) => Math.round(ROOM_UNLOCK_COST[index] * pm);
 export const STAY_SECONDS = 9;
 
 // ─── bar ─────────────────────────────────────────────────────────────────────
-export const BAR_UNLOCK_COST = 250;
 export const BAR_MAX_LEVEL = 10;
-export const drinkPrice     = (level, pm = 1) => Math.round(5 * pm * Math.pow(1.5, level - 1));
+export const drinkPrice     = (level, pm = 1) => Math.round(5 * pm * Math.pow(TEMPO.barPrice, level - 1));
 export const barStools      = (level) => Math.min(4, 2 + Math.floor((level - 1) / 3));
 export const barUpgradeCost = (level, pm = 1) =>
-  Math.round(pm * (level === 0 ? BAR_UNLOCK_COST : 120 * Math.pow(1.8, level)));
+  Math.round(pm * (level === 0 ? TEMPO.barUnlock : TEMPO.barCost * Math.pow(TEMPO.barGrowth, level)));
 export const DRINK_SECONDS = 3.5;
 export const BAR_VISIT_CHANCE = 0.65;
 
@@ -46,7 +56,7 @@ export const BAR_VISIT_CHANCE = 0.65;
 export const RECEPTION_MAX_LEVEL = 10;
 export const spawnInterval        = (level) => Math.max(2.2, 7 - 0.5 * (level - 1));
 export const autoCheckinSeconds   = (level) => 1.6 / (1 + 0.15 * (level - 1));
-export const receptionUpgradeCost = (level, pm = 1) => Math.round(80 * pm * Math.pow(1.9, level));
+export const receptionUpgradeCost = (level, pm = 1) => Math.round(TEMPO.deskCost * pm * Math.pow(TEMPO.deskGrowth, level));
 
 // ─── staff: hire once, then level up (speed) ─────────────────────────────────
 export const STAFF_ROLES = ['reception', 'cleaner', 'bar'];
@@ -63,7 +73,7 @@ export const SERVE_SECONDS_STAFF  = 1.2;
 // ─── attractions (3 per hotel, 3 levels each) ────────────────────────────────
 export const ATTRACTION_MAX_LEVEL = 3;
 export const attractionCost = (slot, level, pm = 1) =>
-  Math.round(pm * [600, 1500, 4000][slot] * Math.pow(4, level));
+  Math.round(pm * TEMPO.attraction[slot] * Math.pow(TEMPO.attractionGrowth, level));
 /** Effect strength per level for each effect kind. */
 export const ATTRACTION_EFFECT = {
   rooms: 0.25,   // +25 % room income per level
@@ -71,6 +81,19 @@ export const ATTRACTION_EFFECT = {
   spawn: 0.12,   // −12 % time between guests per level
   tips:  0.08,   // +8 %-points tip chance per level
 };
+
+/**
+ * Swap the tempo numbers. `t` may also hold `stars`, `unlock` and `staff`,
+ * which replace the lists above in place. Returns a function that undoes it.
+ */
+export function applyTempo({ stars, unlock, staff, ...t }) {
+  const old = { ...TEMPO, stars: [...STAR_THRESHOLDS], unlock: [...ROOM_UNLOCK_COST], staff: { ...STAFF_HIRE_COST } };
+  Object.assign(TEMPO, t);
+  if (stars) STAR_THRESHOLDS.splice(0, stars.length, ...stars);
+  if (unlock) ROOM_UNLOCK_COST.splice(0, unlock.length, ...unlock);
+  if (staff) Object.assign(STAFF_HIRE_COST, staff);
+  return () => applyTempo(old);
+}
 
 // ─── tips ────────────────────────────────────────────────────────────────────
 export const TIP_CHANCE = 0.12;

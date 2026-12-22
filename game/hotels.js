@@ -10,6 +10,14 @@ export const HOTELS = [
     name: 'Spukhotel Nachtruh',
     short: 'Nachtruh',
     tagline: 'Gemütliche Grüfte für heimatlose Gespenster',
+    /** Shown with every new star: how the house is saved from demolition. */
+    starStory: [
+      'Die Zeitung schreibt über euch: „Endlich wieder richtig gruselig!“ Herr Sonnenschein liest sie zweimal.',
+      'Der erste Brief von Sonnenschein Resorts ist da. Knochenbert faltet daraus einen Papierflieger.',
+      'Das Rathaus prüft, ob das Haus unter Denkmalschutz gehört. Der Beamte hat sich sehr erschreckt. Ein gutes Zeichen!',
+      'Der Bagger ist abgesprungen. Er sagt, es spukt hier. Fast geschafft!',
+      'Das Haus ist gerettet! Doch dann flattert eine Fledermaus herein, mit einem Hilferuf von Burg Dracula …',
+    ],
     icon: 'ghost',
     pm: 1,
     unlock: null,
