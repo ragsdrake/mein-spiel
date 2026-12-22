@@ -1,4 +1,4 @@
-"""Baut aus rig.js + scene.js die Claude-Design-Seiten. Aufruf: build_design.py <zielordner>"""
+"""Baut aus rig.js + scene.js die Claude-Design-Seiten. Aufruf: build_design.py <zielordner> <film-url> <standbild-url>"""
 import json, pathlib, sys
 SRC = pathlib.Path(__file__).resolve().parents[2] / 'assets/rigs/werwolf'
 OUT = pathlib.Path(sys.argv[1]) / 'project'
@@ -134,8 +134,57 @@ renderVals() {{ return {{}}; }}
 </html>
 '''
 (OUT / 'Teile.dc.html').write_text(parts)
+# Blender-Gegenstueck: eine animierte Datei, oben fertig gerendert, unten Greybox -> beide Bilder laufen immer synchron
+FILM, STAND = sys.argv[2:4]
+BTN = 'font: inherit; font-size: 20px; font-weight: 800; height: 56px; padding: 0 18px; border-radius: 16px; border: 3px solid #120a1f; cursor: pointer'
+blender = HEAD % 'Werwolf-Koch aus Blender' + f'''<div style="width: 1200px; height: 960px; box-sizing: border-box; background: #1d1230; color: #fff3dc; {FONT}; display: flex; flex-direction: column">
+<div style="position: relative; width: 1200px; height: 800px; overflow: hidden; background: #33203f">
+<img src="{{{{ src }}}}" alt="Fertig gerenderter Werwolf-Koch mit Fell rührt im Kessel und probiert die Suppe" style="position: absolute; left: 0; top: 0; width: 1200px; height: 1600px; display: block">
+<div style="position: absolute; left: 0; top: 0; width: 1200px; height: 800px; overflow: hidden; clip-path: {{{{ clip }}}}">
+<img src="{{{{ src }}}}" alt="Dieselbe Szene als graue Greybox aus einfachen Klötzen" style="position: absolute; left: 0; top: -800px; width: 1200px; height: 1600px; display: block">
+</div>
+<div style="position: absolute; top: 0; left: {{{{ line }}}}; width: 6px; height: 800px; background: #ffd45e; opacity: {{{{ lineOn }}}}"></div>
+</div>
+<div style="flex-grow: 1; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px">
+<h1 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 800; width: 210px">In Blender gebaut</h1>
+<label style="display: flex; align-items: center; gap: 16px; font-size: 22px; font-weight: 800">Fertig
+<input type="range" min="0" max="100" value="{{{{ wipe }}}}" onInput="{{{{ slide }}}}" aria-label="Anteil der Greybox im Bild" style="width: 320px; height: 44px; accent-color: #ff9a2e; cursor: pointer">
+Greybox</label>
+<div style="display: flex; gap: 10px">
+<sc-for list="{{{{ views }}}}" as="v" hint-placeholder-count="3">
+<button type="button" onClick="{{{{ v.pick }}}}" aria-pressed="{{{{ v.on }}}}" style="{BTN}; background: {{{{ v.bg }}}}; color: {{{{ v.fg }}}}">{{{{ v.label }}}}</button>
+</sc-for>
+<button type="button" onClick="{{{{ toggle }}}}" style="{BTN}; width: 104px; border-color: #ffd45e; background: #1d1230; color: #ffd45e">{{{{ playLabel }}}}</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":1200,"height":960}}}}'>
+class Component extends DCLogic {{
+  constructor(props) {{
+    super(props);
+    this.state = {{ wipe: 50, play: !window.matchMedia('(prefers-reduced-motion: reduce)').matches }};
+  }}
+  renderVals() {{
+    const {{ wipe, play }} = this.state;
+    return {{
+      wipe, src: play ? '{FILM}' : '{STAND}', clip: `inset(0 ${{100 - wipe}}% 0 0)`, line: `calc(${{wipe}}% - 3px)`, lineOn: wipe > 0 && wipe < 100 ? 1 : 0,
+      slide: (e) => this.setState({{ wipe: Number(e.target.value) }}),
+      playLabel: play ? 'Pause' : 'Start', toggle: () => this.setState({{ play: !play }}),
+      views: [['Fertig', 0], ['Halb', 50], ['Greybox', 100]].map(([label, w]) => ({{
+        label, on: wipe === w, bg: wipe === w ? '#ff9a2e' : '#4a3166', fg: wipe === w ? '#24102e' : '#fff3dc', pick: () => this.setState({{ wipe: w }}),
+      }})),
+    }};
+  }}
+}}
+</script>
+</body>
+</html>
+'''
+(OUT / 'Blender.dc.html').write_text(blender)
 (OUT / 'canvas.json').write_text(json.dumps({
     'v': 3, 'createdOnFiles': {'v': 1, 'at': '2026-12-22T22:30:00Z'}, 'title': 'Spukhotel Figuren', 'launch': {'view': 'canvas'}, 'pages': [],
     'boards': {'Main.dc.html': {'x': 0, 'y': 0, 'w': 1200, 'h': 960, 'title': 'Werwolf-Koch', 'is_interactive': True},
-               'Teile.dc.html': {'x': 1280, 'y': 0, 'w': 1200, 'h': 960, 'title': 'Einzelteile'}},
-    'order': ['Main.dc.html', 'Teile.dc.html'], 'notes': {}, 'designSystems': []}, ensure_ascii=False))
+               'Teile.dc.html': {'x': 1280, 'y': 0, 'w': 1200, 'h': 960, 'title': 'Einzelteile'},
+               'Blender.dc.html': {'x': 0, 'y': 1040, 'w': 1200, 'h': 960, 'title': 'Blender: Greybox und Render', 'is_interactive': True}},
+    'order': ['Main.dc.html', 'Teile.dc.html', 'Blender.dc.html'], 'notes': {}, 'designSystems': []}, ensure_ascii=False))
