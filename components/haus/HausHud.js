@@ -50,7 +50,7 @@ export function TopLine() {
   const eventReady = useHotel(s => { const e = s.eventProgress(); return MILESTONES.some((m, i) => e.points >= m.points && !e.claimed.includes(i)); });
   const series = useHaus(s => s.series);
   const level = useHotel(s => s.haus.level);
-  const banner = useHaus(s => Boolean(s.unfall || (s.tag && s.tag.phase !== 'nacht')));
+  const banner = useHaus(s => Boolean(s.unfall));
   const mission = useHaus(s => Boolean(s.mission));   // searching needs the whole house
   const map = useHotel(s => s.haus.level > 0 || s.hausId !== 'nachtruh');
   const mapReady = useHotel(s => sonneOffen(hausVon(s, 'nachtruh')));

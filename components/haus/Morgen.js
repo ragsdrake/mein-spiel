@@ -92,6 +92,7 @@ export default function Morgen({ s }) {
   );
 }
 
+/** Lies over the chapter line and lets taps through: on short phones the upper windows are right below. */
 export function MorgenBanner({ top }) {
   const tag = useHaus(st => st.tag);
   const mission = useHaus(st => Boolean(st.mission));
@@ -103,7 +104,7 @@ export function MorgenBanner({ top }) {
     : dunkel ? { icon: 'sleep', color: '#3a2f7a', title: 'Alles dunkel!', sub: 'Deine Gäste schlafen jetzt tiefer.' }
       : { icon: 'white-balance-sunny', color: '#b0701a', title: 'Die Sonne scheint herein!', sub: 'Wer Licht abbekommt, erholt sich langsamer.' };
   return (
-    <Animated.View key={tag.phase} entering={SlideInUp.springify().damping(14)} exiting={SlideOutUp.duration(200)} accessibilityRole="alert" style={[styles.banner, { top: top + (mission ? 74 : 0), backgroundColor: d.color }]}>
+    <Animated.View key={tag.phase} entering={SlideInUp.springify().damping(14)} exiting={SlideOutUp.duration(200)} pointerEvents="none" accessibilityRole="alert" style={[styles.banner, { top: top + (mission ? 74 : 0), backgroundColor: d.color }]}>
       <Icon name={d.icon} size={32} color="#ffe08a" />
       <View style={styles.flex}>
         <Txt size={17}>{d.title}</Txt>
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
   halb: { position: 'absolute', overflow: 'hidden', zIndex: 2 },
   rufAn: { position: 'absolute', zIndex: 41 },
   ruf: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#c0264a', borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  banner: { position: 'absolute', left: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, borderWidth: 3, borderColor: '#fff', paddingHorizontal: 12, paddingVertical: 8, zIndex: 59 },
+  banner: { position: 'absolute', left: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, borderWidth: 3, borderColor: '#fff', paddingHorizontal: 12, paddingVertical: 5, zIndex: 59 },
   zeit: { height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.3)', marginTop: 5, overflow: 'hidden' },
   zeitIn: { height: '100%', backgroundColor: '#ffe08a' },
 });

@@ -68,7 +68,7 @@ function Game() {
         <View style={[styles.puzzle, { bottom: BAR + safe.bottom + 14 }]} pointerEvents="box-none"><PuzzleButton /></View>
         <MissionBanner top={safe.top + 104} />
         <UnfallBanner top={safe.top + 104} />
-        <MorgenBanner top={safe.top + 104} />
+        <MorgenBanner top={safe.top + 48} />
         <NightSummaryToast />
         <BuildSheet />
         <StilWahl bottom={safe.bottom} />
