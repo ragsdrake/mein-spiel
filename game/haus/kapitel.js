@@ -18,7 +18,7 @@ export const KAPITEL = [
     ziele: [['Räum den Empfang auf', raum('empfang', 1)], ['Räum die Bar auf', raum('bar', 1)], ['Verjage Herrn Sonnenschein', h => Math.min(1, h.chases)]],
     ende: 'Kessel-Kathi hängt ein Schild an die Tür: „Geöffnet. Von Mitternacht bis Morgengrauen.“ Dann schaut sie grinsend hinüber. „Und wenn wir IHN mal besuchen?“' },
   { titel: 'Besuch im Sonnenhotel', bild: 'sonnenschein-angst',
-    ziele: [['Spuke im ersten Zimmer drüben', h => Math.min(1, genommen(h))], ['Richte 12 Dinge her', h => Math.min(1, doneSteps(h.renov) / 12)]],
+    ziele: [['Spuke im ersten Zimmer drüben', h => Math.min(1, genommen(h))], ['Richte 14 Dinge her', h => Math.min(1, doneSteps(h.renov) / 14)]],
     ende: 'Knips-Klaus rennt im Schlafanzug über die Straße. Auf seinem letzten Foto ist nur eine offene Tür zu sehen. Und zwei leuchtende Augen.' },
   { titel: 'Ein Dach über dem Schädel', bild: 'ritter-froh',
     ziele: [['Flick das Dach', raum('haus', 3)], ['Öffne die Turmkammer', raum('turm', 2)], ['Übernimm 3 Zimmer drüben', h => Math.min(3, genommen(h)) / 3]],

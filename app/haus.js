@@ -120,8 +120,8 @@ export default function HausScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#8f94a8', alignItems: 'center' },
-  phone: { flex: 1, overflow: 'hidden', backgroundColor: '#b0b5c4' },
+  page: { flex: 1, backgroundColor: '#120d26', alignItems: 'center' },
+  phone: { flex: 1, overflow: 'hidden', backgroundColor: '#1a2046' },
   top: { position: 'absolute', left: 0, right: 0, top: 0 },
   puzzle: { position: 'absolute', right: 10 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#2a1a54' },

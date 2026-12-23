@@ -53,11 +53,12 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
   };
 
   if (mode === 'unfall') {
+    await set(() => globalThis.__haus.useHotel.getState().hausPatch({ kapitel: 2 })); await wait(500); if (await p.getByText('Umblättern').count()) await p.getByText('Umblättern').first().tap(); await wait(600);
     const start = (art) => set((a) => { const h = globalThis.__haus; h.haus.occ.fill(null); h.haus.dirty.fill(false); for (const [id, g] of h.haus.guests) if (g.room != null) h.haus.guests.delete(id); return h.starteUnfall(a); }, art);
     check('rohrStart', await start('rohr')); await wait(1700); await shot('rohr'); const vor = await haus();
     await p.getByText('Reparieren').tap(); await wait(600); await shot('rohrspiel');
     // loesen: jedes Rohr auf dem Weg drehen, bis es passt
-    const dreh = await set(() => { const { rohre: b, fluss } = globalThis.__haus; const z = b.zellen.map(x => ({ ...x })); const out = []; const F = { i: [0, 2], l: [0, 1], t: [0, 1, 3] }, N = 5, dir = (a, c) => (c === a - N ? 0 : c === a + 1 ? 1 : c === a + N ? 2 : 3); b.weg.forEach((i, k) => { const need = [k ? dir(i, b.weg[k - 1]) : 3, k < b.weg.length - 1 ? dir(i, b.weg[k + 1]) : 1]; let t = 0; while (!need.every(d => F[z[i].form].map(a => (a + z[i].dreh) % 4).includes(d))) { z[i].dreh++; t++; if (t > 4) throw new Error('unloesbar'); } for (let q = 0; q < t; q++) out.push(i); }); return out; });
+    const dreh = await set(() => { const { rohre: b } = globalThis.__haus; const z = b.zellen.map(x => ({ ...x })); const out = []; const F = { i: [0, 2], l: [0, 1], t: [0, 1, 3] }, N = 5, dir = (a, c) => (c === a - N ? 0 : c === a + 1 ? 1 : c === a + N ? 2 : 3); b.weg.forEach((i, k) => { const need = [k ? dir(i, b.weg[k - 1]) : 3, k < b.weg.length - 1 ? dir(i, b.weg[k + 1]) : 1]; let t = 0; while (!need.every(d => F[z[i].form].map(a => (a + z[i].dreh) % 4).includes(d))) { z[i].dreh++; t++; if (t > 4) throw new Error('unloesbar'); } for (let q = 0; q < t; q++) out.push(i); }); return out; });
     for (const i of dreh) { if (!(await p.getByLabel(`Rohr ${i + 1}`, { exact: true }).count())) break; await p.getByLabel(`Rohr ${i + 1}`, { exact: true }).tap({ timeout: 1500 }).catch(() => {}); } await wait(500); await shot('dicht'); await wait(1900);
     let h = await haus(); check('rohr', !h.unfall && h.gems === vor.gems + 1 && h.coins > vor.coins); await shot('danach');
     check('lichtStart', await start('licht')); await wait(900); await shot('dunkel'); await p.getByText('Kerzen an').tap(); await wait(500);
@@ -70,7 +71,7 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
     await p.getByText('Endlich Ruhe!').waitFor(); await wait(700); await shot('ruhe'); await p.getByText('Zum Hotel').tap(); await wait(600); h = await haus(); check('polter', !h.unfall && h.level === 6 && h.stats.unfall === 4);
   }
   if (mode === 'sonne') {
-    await set(() => globalThis.__haus.useHotel.getState().hausPatch(x => ({ renov: { ...x.renov, bar: 2, spinnweben: 2 } }))); await wait(300);
+    await set(() => globalThis.__haus.useHotel.getState().hausPatch(x => ({ kapitel: 99, renov: { ...x.renov, bar: 2, spinnweben: 2 } }))); await wait(300);
     await p.getByLabel(/Karte der Nachtwelt/).tap(); await wait(800); await shot('karte'); await p.getByLabel('Hotel Sonnenschein ansehen').tap(); await wait(900); await shot('tag');
     await p.getByLabel(/auswählen/).tap(); await wait(600); await shot('wahl'); await p.getByLabel(/schicken/).first().tap(); await siege('uebernahme');
     await p.getByText('BUUUH!').waitFor(); await wait(500); await shot('gewonnen'); await p.getByText('Ansehen', { exact: true }).tap(); await wait(1100); await shot('flucht'); await wait(2600); await shot('spukt');

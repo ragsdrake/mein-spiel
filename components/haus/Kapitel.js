@@ -2,7 +2,7 @@
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { FIGURES } from '../../assets/haus';
 import { KAPITEL, KAPITEL_KRISTALLE, kapitelFertig, kapitelStand, kapitelVon } from '../../game/haus/kapitel';
@@ -12,6 +12,7 @@ import { ton } from '../../game/ton';
 import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
 import Txt from '../hud/Txt';
+import { FONT } from '../hud/theme';
 
 export function KapitelZeile() {
   const haus = useHotel(s => s.haus);
@@ -38,12 +39,15 @@ export function KapitelZeile() {
   );
 }
 
+/** Ink on paper: the game font without its outline. */
+const Tinte = ({ size, color, style, children }) => <Text style={[{ fontFamily: FONT, fontSize: size, color }, style]}>{children}</Text>;
+
 export function KapitelEnde() {
   const fertig = useHotel(s => kapitelFertig(s.haus));
   const nr = useHotel(s => s.haus.kapitel ?? 0);
   // one thing after another: first the colours, the choice and other cards
   const other = useUi(s => Boolean(s.raetsel || s.buehne || s.fresh || s.stilwahl || s.sheet));
-  const story = useHaus(s => Boolean(s.story));
+  const story = useHaus(s => Boolean(s.story || s.unfall || s.mission || s.spook));
   const busy = other || story;
   const [da, setDa] = useState(false);
   useEffect(() => {
@@ -56,12 +60,12 @@ export function KapitelEnde() {
   return (
     <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.back}>
       <Animated.View entering={ZoomIn.springify().damping(13)} style={styles.buch}>
-        <Txt size={14} color="#8a4a1a">Kapitel {nr + 1}</Txt>
-        <Txt size={25} color="#3a1c08" style={[styles.center, styles.glatt]}>{k.titel}</Txt>
+        <Tinte size={14} color="#8a4a1a">Kapitel {nr + 1}</Tinte>
+        <Tinte size={25} color="#3a1c08" style={styles.center}>{k.titel}</Tinte>
         <Image source={FIGURES[k.bild]} style={styles.bild} resizeMode="contain" />
-        <Animated.View entering={FadeInDown.delay(300)}><Txt size={16} color="#4a2a10" style={[styles.center, styles.glatt]}>{k.ende}</Txt></Animated.View>
-        <View style={styles.lohn}><Icon name="diamond-stone" size={20} color="#8f4df0" /><Txt size={18} color="#6a2fc0" style={styles.glatt}>+{KAPITEL_KRISTALLE}</Txt></View>
-        {next && <Txt size={14} color="#8a4a1a" style={[styles.center, styles.glatt]}>Als Nächstes: {next.titel}</Txt>}
+        <Animated.View entering={FadeInDown.delay(300)}><Tinte size={16} color="#4a2a10" style={styles.center}>{k.ende}</Tinte></Animated.View>
+        <View style={styles.lohn}><Icon name="diamond-stone" size={20} color="#8f4df0" /><Tinte size={18} color="#6a2fc0">+{KAPITEL_KRISTALLE}</Tinte></View>
+        {next && <Tinte size={14} color="#8a4a1a" style={styles.center}>Als Nächstes: {next.titel}</Tinte>}
         <GameButton grad="green" onPress={() => { useHotel.getState().kapitelWeiter(); ton('tippen'); }} style={styles.btn}><Txt size={20}>{next ? 'Umblättern' : 'Fortsetzung folgt …'}</Txt></GameButton>
       </Animated.View>
     </Animated.View>
@@ -71,7 +75,6 @@ export function KapitelEnde() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  glatt: { textShadowColor: 'transparent' },
   zeile: { backgroundColor: 'rgba(36, 24, 72, 0.88)', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 5, gap: 5, minHeight: 44, justifyContent: 'center' },
   kopf: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   nr: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#e0671c', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },

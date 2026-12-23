@@ -39,7 +39,7 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
   const play = async (limit = 60, mid = null) => { for (let k = 0; k < limit; k++) { const st = await best(); if (st.done || st.left <= 0) return st; const before = st.left; await move(); if (mid && k === 2) { await p.waitForTimeout(230); await shot(mid); } await quiet(); if ((await best()).left === before) throw new Error('Zug kam nicht an'); } return best(); };
 
   await p.getByText('Ohne Film spielen').waitFor(); await p.waitForTimeout(600); if (mode === 'neu') await shot('start'); await p.getByText('Ohne Film spielen').tap(); await set(() => { globalThis.__haus.haus.unfallTimer = 1e9; }); await p.waitForTimeout(500);
-  const skip = (extra) => set((e) => { const S = globalThis.__haus.useHotel.getState(); S.hausPatch(h => ({ learned: { ziehen: 1, buh: 1, putzen: 1, bar: 1, ausbau: 1, spuk: 1, raetsel: 1, auftrag: 1 }, ...e })); }, extra ?? {});
+  const skip = (extra) => set((e) => { const S = globalThis.__haus.useHotel.getState(); S.hausPatch(h => ({ kapitel: 99, learned: { ziehen: 1, buh: 1, putzen: 1, bar: 1, ausbau: 1, spuk: 1, raetsel: 1, auftrag: 1 }, ...e })); }, extra ?? {});
 
   if (mode === 'neu') {
     await set(() => globalThis.__haus.useHotel.getState().hausPatch({ learned: { ziehen: true, buh: true, putzen: true } })); await p.waitForTimeout(1500);
@@ -94,7 +94,8 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
     await p.getByText('Los!', { exact: true }).tap(); await p.waitForTimeout(600); await set(() => { globalThis.__haus.haus.mission.left = 0.4; }); await p.waitForTimeout(1200); h = await haus(); check('zeitUm', !h.mission && !h.q.some(g => g.vip) && !h.auftraege[2].done);
     // gesperrtes Zimmer fuehrt zum Herrichten, volles Zimmer zeigt die Grenze
     let t = px(700, 940); await p.touchscreen.tap(t.x, t.y); await p.waitForTimeout(600); check('gesperrtesZimmer', await p.getByText(/Wieder ganz/).count() > 0); await shot('gesperrt'); await p.touchscreen.tap(W / 2, 20); await p.waitForTimeout(500);
-    t = px(150, 1240); await p.touchscreen.tap(t.x, t.y); await p.waitForTimeout(700); check('grenze', await p.getByText('ERST HERRICHTEN').count() > 0); await shot('grenze');
+    await set(() => { const { useHotel } = globalThis.__haus; useHotel.setState(st => ({ hotels: { ...st.hotels, nachtruh: { ...st.hotels.nachtruh, rooms: st.hotels.nachtruh.rooms.map((l, i) => (i === 1 ? 7 : l)) } } })); });   // Gruft 2 with two of four steps: cap 3 + 2 * 2
+    t = px(760, 1240); await p.touchscreen.tap(t.x, t.y); await p.waitForTimeout(700); check('grenze', await p.getByText('ERST HERRICHTEN').count() > 0); await shot('grenze');
   }
   if (mode === 'level') {
     await skip({}); const bad = [];

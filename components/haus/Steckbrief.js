@@ -46,13 +46,13 @@ function Foto({ posen, size, dunkel }) {
 function Plakat({ p, width, onPress, i }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`Steckbrief ${p.name}`} style={{ width, height: width * 1.42, transform: [{ rotate: `${[-1.6, 1.2, 0.9, -1.1][i % 4]}deg` }] }}>
-      <Image source={FILM.pergament} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+      <Image source={FILM.pergament} style={styles.papier} resizeMode="stretch" />
       <View style={styles.nagel} />
       <View style={styles.innen}>
         <Text style={[styles.gesucht, { fontSize: width * 0.155 }]}>GESUCHT</Text>
-        <Foto posen={p.posen} size={width * 0.62} dunkel={p.dunkel} />
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.name, { fontSize: width * 0.105 }]}>{p.name}</Text>
-        <Text numberOfLines={2} style={[styles.wegen, { fontSize: width * 0.069, lineHeight: width * 0.082 }]}>{p.wegen}</Text>
+        <Foto posen={p.posen} size={width * 0.58} dunkel={p.dunkel} />
+        <Text numberOfLines={1} style={[styles.name, { fontSize: width * Math.min(0.105, 1.45 / p.name.length) }]}>{p.name}</Text>
+        <Text numberOfLines={3} style={[styles.wegen, { fontSize: width * 0.069, lineHeight: width * 0.082 }]}>{p.wegen}</Text>
         <Text numberOfLines={1} style={[styles.lohn, { fontSize: width * 0.085 }]}>{p.lohn}</Text>
       </View>
       {p.stempel && <View style={styles.stempel}><Text style={[styles.stempelText, { fontSize: width * 0.1 }]}>{p.stempel}</Text></View>}
@@ -107,7 +107,7 @@ function Akte({ p, width, onClose }) {
     <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.back}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Steckbrief schließen" />
       <Animated.View entering={ZoomIn.springify().damping(14)} style={{ width, maxHeight: '88%' }}>
-        <Image source={FILM.pergament} style={StyleSheet.absoluteFill} resizeMode="stretch" />
+        <Image source={FILM.pergament} style={styles.papier} resizeMode="stretch" />
         <ScrollView contentContainerStyle={styles.akte}>
           <Text style={[styles.gesucht, { fontSize: 34 }]}>GESUCHT</Text>
           <Foto posen={p.posen} size={width * 0.5} />
@@ -135,11 +135,12 @@ const styles = StyleSheet.create({
   tab: { flex: 1, minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#55361f' },
   tabAn: { backgroundColor: '#a8642a' },
   wand: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, padding: 14, backgroundColor: '#4a2f1b', flexGrow: 1 },
+  papier: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   innen: { flex: 1, alignItems: 'center', paddingTop: '9%', paddingHorizontal: '9%' },
   nagel: { position: 'absolute', top: 4, alignSelf: 'center', width: 11, height: 11, borderRadius: 6, backgroundColor: '#8a8a96', borderWidth: 2, borderColor: '#33333c', zIndex: 2 },
   gesucht: { fontFamily: FONT, color: TINTE, letterSpacing: 2 },
   foto: { overflow: 'hidden', backgroundColor: '#8d6f48', borderWidth: 3, borderColor: '#5a3414', alignItems: 'center', justifyContent: 'flex-end' },
-  sepia: { filter: [{ sepia: 0.85 }, { contrast: 1.05 }] },
+  sepia: { filter: 'sepia(0.75) contrast(1.05)' },
   schatten: { tintColor: '#1c0f06', opacity: 0.85 },
   toenung: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(140, 90, 40, 0.22)' },
   frage: { position: 'absolute', alignSelf: 'center', top: '18%', fontFamily: FONT, color: '#e2c48e' },
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
   lohn: { fontFamily: FONT, color: '#8a1c12', textAlign: 'center', marginTop: 2 },
   stempel: { position: 'absolute', top: '46%', alignSelf: 'center', transform: [{ rotate: '-17deg' }], borderWidth: 3, borderColor: '#b3201a', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: 'rgba(240, 215, 165, 0.78)' },
   stempelText: { fontFamily: FONT, color: '#b3201a', letterSpacing: 1 },
-  siegel: { position: 'absolute', right: '10%', top: '8%', gap: 4 },
+  siegel: { position: 'absolute', alignSelf: 'center', bottom: '7%', flexDirection: 'row', gap: 5 },
   punkt: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: '#8a1c12' },
   punktAn: { backgroundColor: '#b3201a' },
   back: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20, 10, 4, 0.75)', alignItems: 'center', justifyContent: 'center', zIndex: 10 },

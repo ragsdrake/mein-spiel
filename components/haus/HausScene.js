@@ -109,7 +109,7 @@ function Offer({ x, y, s, icon, cost }) {
 
 export default function HausScene({ s, left, top }) {
   const { guests, rooms, items, floats, drag: dragId, selected, villain, spook, cleaner, hint } = useHaus();
-  const fresh = useUi(st => st.fresh);   // no hints while a colour returns
+  const fresh = useUi(st => Boolean(st.fresh || st.stilwahl || st.sheet));   // no hints while a colour returns or a menu is open
   const hs = useHotel(st => st.hotels.nachtruh);
   const box = useRef(null);
   const origin = useRef({ x: 0, y: 0 });

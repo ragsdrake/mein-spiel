@@ -175,7 +175,7 @@ export function KerzenSpiel({ width, safe }) {
       setBoe(x => x + 1);
       ton('wind', { volume: 0.12, rate: 1.6 });
       setAn(a => { const lit = a.flatMap((x, i) => (x ? [i] : [])); if (lit.length < 2) return a; const out = lit[Math.floor(Math.random() * lit.length)]; return a.map((x, i) => (i === out ? false : x)); });
-    }, 1500);
+    }, 1800);
     return () => clearInterval(t);
   }, [fertig]);
   const size = Math.min(112, (width - 60) / 3), n = an.filter(Boolean).length;
@@ -187,7 +187,7 @@ export function KerzenSpiel({ width, safe }) {
         <Boe n={boe} width={width} />
         <View style={[styles.kerzen, { width: size * 3 }]}>
           {an.map((x, i) => (
-            <Pressable key={i} onPressIn={() => zuend(i)} accessibilityLabel={`Kerze ${i + 1}${x ? ', brennt' : ''}`} style={{ width: size, height: size * 1.12, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable key={i} onPressIn={() => zuend(i)} onPress={() => zuend(i)} accessibilityLabel={`Kerze ${i + 1}${x ? ', brennt' : ''}`} style={{ width: size, height: size * 1.12, alignItems: 'center', justifyContent: 'center' }}>
               {x && <Animated.Image entering={FadeIn.duration(120)} source={FILM.schein} style={{ position: 'absolute', width: size * 1.7, height: size * 1.7, tintColor: '#ffa53c', opacity: 0.8 }} />}
               <Image source={STEINE[x ? 'kerze' : 'kerze-aus']} style={{ width: size * 0.82, height: size * 0.82 }} fadeDuration={0} />
             </Pressable>
