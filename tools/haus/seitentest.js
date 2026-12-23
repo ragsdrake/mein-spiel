@@ -15,7 +15,7 @@ const server = http.createServer((q, r) => {
   const errors = []; p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
   const t0 = Date.now(); await p.goto(`http://localhost:${server.address().port}/`);
   const f = p.frameLocator('iframe'); const shot = n => p.screenshot({ path: path.join(out, `${mode ? 'ohne' : 'mit'}-${n}.png`) });
-  await f.getByText('Los geht').waitFor(); const start = Date.now() - t0; await f.getByText('Los geht').tap(); await p.waitForTimeout(2800);
+  await f.getByText('Los geht').waitFor(); const start = Date.now() - t0; await f.getByText('Los geht').tap(); await f.getByText('Zieh das müde Gespenst').waitFor(); await p.waitForTimeout(500);
   const s = Math.max(390 / 1080, Math.min(.39, (780 - 64) / 1900)), px = (x, y) => [(390 - 1080 * s) / 2 + x * s, 716 - 1920 * s + y * s];
   const cdp = await p.context().newCDPSession(p); const a = px(146, 1806), z = px(272, 1230);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a[0], y: a[1] }] });
