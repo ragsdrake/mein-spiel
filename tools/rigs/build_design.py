@@ -141,12 +141,12 @@ blender = HEAD % 'Werwolf-Koch aus Blender' + f'''<div style="width: 1200px; hei
 <div style="position: relative; width: 1200px; height: 800px; overflow: hidden; background: #33203f">
 <img src="{{{{ src }}}}" alt="Fertig gerenderter Werwolf-Koch mit Fell rührt im Kessel und probiert die Suppe" style="position: absolute; left: 0; top: 0; width: 1200px; height: 1600px; display: block">
 <div style="position: absolute; left: 0; top: 0; width: 1200px; height: 800px; overflow: hidden; clip-path: {{{{ clip }}}}">
-<img src="{{{{ src }}}}" alt="Dieselbe Szene als graue Greybox aus einfachen Klötzen" style="position: absolute; left: 0; top: -800px; width: 1200px; height: 1600px; display: block">
+<img src="{{{{ src }}}}" alt="Dieselbe Szene als graue Greybox aus einfachen Klötzen" style="position: absolute; left: 0; top: -802px; width: 1200px; height: 1604px; display: block">
 </div>
 <div style="position: absolute; top: 0; left: {{{{ line }}}}; width: 6px; height: 800px; background: #ffd45e; opacity: {{{{ lineOn }}}}"></div>
 </div>
 <div style="flex-grow: 1; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px">
-<h1 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 800; width: 210px">In Blender gebaut</h1>
+<h1 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 800; width: 150px">Koch aus Blender</h1>
 <label style="display: flex; align-items: center; gap: 16px; font-size: 22px; font-weight: 800">Fertig
 <input type="range" min="0" max="100" value="{{{{ wipe }}}}" onInput="{{{{ slide }}}}" aria-label="Anteil der Greybox im Bild" style="width: 320px; height: 44px; accent-color: #ff9a2e; cursor: pointer">
 Greybox</label>
