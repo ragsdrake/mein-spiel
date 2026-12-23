@@ -52,6 +52,7 @@ function Game() {
   const view = fit(w, win.height, FUSS + safe.bottom);
   const intro = useHotel(s => s.haus.intro);
   const buehne = useUi(s => s.buehne);
+  const belegt = useUi(s => Boolean(s.sheet || s.buehne || s.raetsel || s.stilwahl)) || album;
   const size = { width: w, height: win.height, safe };
   useEffect(() => {
     musik(HAUS === 'dracula' ? 'musik_burg' : 'musik_haus');   // begins with the first touch
@@ -82,9 +83,10 @@ function Game() {
         <Anleitung {...size} />
         <Raetsel {...size} />
         {album && <Logbuch onClose={() => setAlbum(false)} {...size} />}
-        <StoryPopup />
-        <KapitelEnde />
-        <StarUpPopup />
+        {/* stories, chapters and stars wait until the menu is closed */}
+        {!belegt && <StoryPopup />}
+        {!belegt && <KapitelEnde />}
+        {!belegt && <StarUpPopup />}
         {intro && <OfflinePopup />}
         {(!intro || buehne === 'film') && <Film {...size} nochmal={intro} onEnd={seen} />}
         <AdOverlay />

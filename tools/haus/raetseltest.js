@@ -83,7 +83,11 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
     // gesperrtes Zimmer fuehrt zum Herrichten, volles Zimmer zeigt die Grenze
     await hand1.tippe(700, 1244); await p.waitForTimeout(600); check('gesperrtesZimmer', await p.getByText(/Wieder ganz/).count() > 0); await shot('gesperrt'); await p.touchscreen.tap(W / 2, 20); await p.waitForTimeout(500);
     await set(() => { const { useHotel } = globalThis.__haus; useHotel.setState(st => ({ hotels: { ...st.hotels, nachtruh: { ...st.hotels.nachtruh, rooms: st.hotels.nachtruh.rooms.map((l, i) => (i === 1 ? 7 : l)) } } })); });   // Gruft 2 with two of four steps: cap 3 + 2 * 2
-    for (let i = 0; i < 4; i++) { await p.waitForTimeout(500); if (await p.getByText('Gute Besserung!').count()) await p.getByText('Gute Besserung!').tap(); } await hand1.tippe(760, 1544); await p.waitForTimeout(700); check('grenze', await p.getByText('ERST HERRICHTEN').count() > 0); await shot('grenze');
+    for (let i = 0; i < 6 && !(await p.getByText('ERST HERRICHTEN').count()); i++) {   // Geschichten gehen auf, wann sie wollen
+      if (await p.getByText('Gute Besserung!').count()) { await p.getByText('Gute Besserung!').tap(); await p.waitForTimeout(500); }
+      await hand1.tippe(760, 1544); await p.waitForTimeout(700);
+    }
+    check('grenze', await p.getByText('ERST HERRICHTEN').count() > 0); await shot('grenze');
   }
   if (mode === 'level') {
     await skip({}); const bad = [];

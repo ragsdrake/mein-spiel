@@ -812,6 +812,8 @@ export function tap(x, y) {
   if (haus.mission?.art === 'suche') { searchTap(x, y); return { done: 'suche' }; }
   if (haus.unfall?.art === 'dieb' && near(haus.unfall, x, y, 130)) { diebTipp(haus.unfall); return { done: 'dieb' }; }
   if (haus.unfall?.art === 'schwarm' && fange(haus.unfall, x, y)) return { done: 'schwarm' };
+  const r = roomAt(x, y);
+  if (r >= 0 && vorhangZu(r)) return { done: 'vorhang' };   // the cock crows: curtains before tips
   const item = haus.items.filter(i => Math.hypot(i.x - x, i.y - 24 - y) < 75)
     .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   if (item) { collect(item); return { done: 'item' }; }
@@ -821,9 +823,7 @@ export function tap(x, y) {
   if (thirsty) { serve(thirsty); return { done: 'bar' }; }
   const q = nearestQueued(x, y);
   if (q) { haus.selected = haus.selected === q.id ? null : q.id; haus.idle = 0; return { done: 'select' }; }
-  const r = roomAt(x, y);
   if (r >= 0) {
-    if (vorhangZu(r)) return { done: 'vorhang' };
     if (gesperrt(r)) return { unfall: haus.unfall.art };
     if (haus.dirty[r]) return { done: cleanRoom(r) && 'putzen' };
     const g = haus.occ[r] && haus.guests.get(haus.occ[r]);

@@ -2,7 +2,7 @@
 
 /** The castle after a hundred empty years; the coloured steps and the debris lie on top. */
 export const HOUSE = require('./haus-basis.webp');
-export const FILM = { burgGlanz: require('./film/glanz.webp'), burgRuine: require('./film/ruine.webp') };
+export const FILM = { burgGlanz: require('./film/glanz.webp'), burgRuine: require('./ruine.webp') };
 
 export const FIGURES = {
   'dracula-buh': require('./figuren/dracula-buh.webp'),
