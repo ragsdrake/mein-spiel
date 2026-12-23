@@ -11,6 +11,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument('mode', choices=['grey', 'final']); ap.add_argument('out'); ap.add_argument('--size', default='540x960')
 ap.add_argument('--samples', type=int); ap.add_argument('--crop'); ap.add_argument('--save'); ap.add_argument('--no-chars', action='store_true')
 ap.add_argument('--gruppen', action='store_true', help='statt des Bildes: Farbnummern je Raum und Herricht-Schritt (siehe schritte.py)')
+ap.add_argument('--ruine', choices=['basis', 'voll'], help='Haus nach der Sturmnacht, ohne oder mit Truemmern (siehe ruine.py)')
+ap.add_argument('--hotel', choices=['tag', 'nacht'], help='statt Nachtruh das Menschenhotel Sonnenschein (siehe sonnenhotel.py)')
 A = ap.parse_args()
 random.seed(7); R = random.uniform
 FRONT, BACK = -1.0, 1.0
@@ -459,7 +461,10 @@ def garden():
     for x, w_, h_ in ((-6.4, 0.9, 3.2), (-5.7, 0.6, 4.4), (-7.1, 0.6, 3.6), (6.9, 0.8, 3.4), (7.6, 0.55, 4.6)): box('Schloss', (w_, 0.1, h_), (x, 16.5, 1.4 + h_ / 2), cs, bevel=0); shape('Schlossdach', [(-w_ * 0.7, 0), (w_ * 0.7, 0), (0, 1.2)], 0.1, (x, 16.45, 1.4 + h_), cs, bevel=0); box('Fenster', (0.13, 0.05, 0.24), (x, 16.4, 0.9 + h_), wn, bevel=0)
 
 # ================================================================ Aufbau
-for bau in (house, reception, bar, gruft1, gruft2, mondschein, spinnweben, koenigsgruft, turm, garden):
+if A.hotel:
+    import sonnenhotel
+    sonnenhotel.bauen(globals(), A.hotel == 'nacht')
+for bau in () if A.hotel else (house, reception, bar, gruft1, gruft2, mondschein, spinnweben, koenigsgruft, turm, garden):
     vorher = set(bpy.data.objects); bau()
     for o in set(bpy.data.objects) - vorher: o['bereich'] = bau.__name__
 if not A.no_chars:
@@ -474,8 +479,14 @@ if GREY:
 else:
     bg.inputs[0].default_value = (0.09, 0.11, 0.30, 1); bg.inputs[1].default_value = 0.55
     k = lamp((-8, -13, 15), 1100, (0.62, 0.66, 1.0), 4, 'AREA'); aim(k, (0, 0, 6)); v = lamp((1, -11, 3.2), 260, (0.80, 0.72, 1.0), 4, 'AREA'); aim(v, (0, 0, 1.5)); r = lamp((10, 14, 17), 420, (0.55, 0.42, 1.0), 3, 'AREA'); aim(r, (0, 0, 9))
+if A.hotel == 'tag':
+    bg.inputs[0].default_value = (0.55, 0.75, 1.0, 1); bg.inputs[1].default_value = 0.42; k.data.energy = 1500; k.data.color = (1, 0.88, 0.68); v.data.energy = 330; v.data.color = (1, 0.96, 0.9)
+if A.ruine:
+    import ruine
+    ruine.verfallen(globals()); k.data.energy = 2100; v.data.energy = 620; bg.inputs[1].default_value = 0.95
+    if A.ruine == 'voll': ruine.truemmer(globals())
 render_setup(A.samples or (16 if GREY else 64)); sc.cycles.max_bounces = 4
-if not GREY: sc.view_settings.exposure = 0.62
+if not GREY: sc.view_settings.exposure = 0.30 if A.hotel == 'tag' else 0.62
 W, H = map(int, A.size.split('x')); sc.render.resolution_x, sc.render.resolution_y = W, H
 if A.crop: r_ = sc.render; r_.use_border = r_.use_crop_to_border = True; r_.border_min_x, r_.border_max_x, r_.border_min_y, r_.border_max_y = map(float, A.crop.split(','))
 if A.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(A.save), compress=True)

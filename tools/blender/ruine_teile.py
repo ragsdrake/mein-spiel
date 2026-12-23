@@ -1,0 +1,25 @@
+"""Macht aus den beiden Ruinen-Bildern das Grundbild und je Bereich ein Truemmer-Teilbild.
+
+  python ruine_teile.py basis.png voll.png nummern.png ../../assets/haus
+Truemmer eines Zimmers verschwinden mit Schritt 1, die am Dach mit 'Dach und Orgel', die im Garten mit 'Vorgarten'.
+"""
+import os, sys
+import numpy as np
+from PIL import Image, ImageFilter
+from skimage.morphology import remove_small_objects
+BEREICHE = ['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft']
+# Rechtecke im Hausbild (1080 x 1920); "haus" ist in Dach, Fassade und Garten geteilt
+RECHT = {'empfang': (118, 1404, 620, 1736), 'bar': (634, 1404, 962, 1736), 'gruft2': (536, 1100, 962, 1388), 'mondschein': (118, 796, 610, 1084), 'spinnweben': (626, 796, 962, 1084),
+         'turm': (676, 452, 978, 780), 'koenigsgruft': (118, 480, 654, 780), 'dach': (30, 0, 1040, 478), 'garten': (0, 1737, 1080, 1920)}
+basis, voll, _, ziel = sys.argv[1:5]; os.makedirs(f'{ziel}/truemmer', exist_ok=True)
+a, b = Image.open(basis).convert('RGB'), Image.open(voll).convert('RGB')
+d = np.abs(np.asarray(a).astype(int) - np.asarray(b)).max(2); m = remove_small_objects(d > 13, 60)
+m = Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.6))
+b.save(f'{ziel}/ruine.webp', quality=80, method=6); a.save(f'{ziel}/haus-basis.webp', quality=82, method=6)
+z = []
+for n, r in RECHT.items():
+    mm = m.crop(r); bx = mm.getbbox(); box = (r[0] + bx[0], r[1] + bx[1], r[0] + bx[2], r[1] + bx[3])
+    t = b.crop(box).convert('RGBA'); t.putalpha(m.crop(box)); t.save(f'{ziel}/truemmer/{n}.webp', quality=80, method=6, alpha_quality=80)
+    z.append(f"  {n}: {{ src: require('./truemmer/{n}.webp'), box: [{', '.join(map(str, box))}] }},")
+open(f'{ziel}/truemmer.js', 'w').write('/** Truemmer der Sturmnacht je Bereich, erzeugt von tools/blender/ruine_teile.py. box = [x0, y0, x1, y1] im Hausbild. */\nexport const TRUEMMER = {\n' + '\n'.join(z) + '\n};\n')
+print(sum(os.path.getsize(f'{ziel}/truemmer/{f}') for f in os.listdir(f'{ziel}/truemmer')) // 1024, 'KB Truemmer', os.path.getsize(f'{ziel}/ruine.webp') // 1024, os.path.getsize(f'{ziel}/haus-basis.webp') // 1024)

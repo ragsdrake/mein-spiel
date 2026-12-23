@@ -6,7 +6,7 @@
 
 export const STORIES = {
   gespenst: {
-    name: 'Huschi', problem: 'Kann nicht mehr heulen',
+    name: 'Huschi', problem: 'Kann nicht mehr heulen', wegen: 'Heult nachts viel zu leise',
     parts: [
       '„Hu… huuu… ach, egal.“ Huschi heult seit Wochen nur noch leise. Im alten Schloss läuft jetzt den ganzen Tag der Fernseher. Der ist lauter.',
       'Heute Nacht hat Huschi im Schlaf geheult. Ganz kurz. Die Kerze ist ausgegangen und Huschi hat sich selbst erschreckt.',
@@ -14,7 +14,7 @@ export const STORIES = {
     ],
   },
   poltergeist: {
-    name: 'Rumpel', problem: 'Traut sich nicht mehr zu poltern',
+    name: 'Rumpel', problem: 'Traut sich nicht mehr zu poltern', wegen: 'Hat 312 Teller NICHT zerbrochen',
     parts: [
       'Rumpel hat früher Schränke umgeworfen. Dann kamen Gummifüße unter alle Möbel. „Es macht einfach nicht mehr bumm.“',
       'Ein Teller ist gefallen. Rumpel schaut unschuldig. Dann fällt noch einer. Rumpel kichert.',
@@ -22,7 +22,7 @@ export const STORIES = {
     ],
   },
   banshee: {
-    name: 'Sirena', problem: 'Hat ihre Stimme verloren',
+    name: 'Sirena', problem: 'Hat ihre Stimme verloren', wegen: 'Summt heimlich in der Badewanne',
     parts: [
       'Sirena schreibt auf einen Zettel: „Zu viele Videokonferenzen. Ich war immer stumm geschaltet.“',
       'Ein leises Summen aus der Badewanne. Knochenbert tut so, als hätte er nichts gehört. Aber er wippt mit dem Fuß.',
@@ -30,7 +30,7 @@ export const STORIES = {
     ],
   },
   graf: {
-    name: 'Graf Moder', problem: 'Niemand fürchtet seinen Namen',
+    name: 'Graf Moder', problem: 'Niemand fürchtet seinen Namen', wegen: 'Kommt immer ohne Einladung',
     parts: [
       '„Früher zitterte man, wenn ich kam. Heute fragt man mich, ob ich reserviert habe.“ Der Graf seufzt vornehm.',
       'Der Graf hat eine Visitenkarte entworfen. Sie ist schwarz. Mit schwarzer Schrift. Er findet sie sehr gelungen.',
@@ -38,7 +38,7 @@ export const STORIES = {
     ],
   },
   ritter: {
-    name: 'Ritter Ohnekopf', problem: 'Hat ständig den Kopf verloren',
+    name: 'Ritter Ohnekopf', problem: 'Hat ständig den Kopf verloren', wegen: 'Lässt den Kopf im Bus liegen',
     parts: [
       'Der Ritter kommt mit Helm, aber ohne Plan. „Ich lasse alles liegen. Neulich meinen Kopf. Im Bus.“',
       'Er hat den ganzen Tag nichts verloren. Nur einmal kurz die Geduld, und die lag unter dem Kissen.',
@@ -46,7 +46,7 @@ export const STORIES = {
     ],
   },
   koenigin: {
-    name: 'Königin Schauderine', problem: 'Hat 400 Jahre nicht freigehabt',
+    name: 'Königin Schauderine', problem: 'Hat 400 Jahre nicht freigehabt', wegen: 'Befiehlt, dass alle mal Pause machen',
     parts: [
       '„Urlaub? Was ist das?“ Die Königin regiert seit 400 Jahren jede einzelne Nacht. Ihre Krone hat schon Augenringe.',
       'Heute hat sie bis Mitternacht geschlafen und niemandem etwas befohlen. „Skandalös“, sagt sie. „Noch mal, bitte.“',

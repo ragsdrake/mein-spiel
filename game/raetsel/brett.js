@@ -297,6 +297,16 @@ export function boost(b, kind, i) {
   return settleBoard(b, phases);
 }
 
+/** Special stones laid on the board before the first move (winning streak, helpers). */
+export function gift(b, kinds) {
+  const normal = b.steine.flatMap((s, i) => (s?.art && !b.netz[i] ? [i] : []));
+  for (const kind of kinds) {
+    if (!normal.length) return;
+    const i = normal.splice(Math.floor(b.rnd() * normal.length), 1)[0];
+    b.steine[i] = { id: b.steine[i].id, art: null, kind };
+  }
+}
+
 /** After a win every unused move turns a stone into fireworks. */
 export function finale(b, max = 10) {
   const phases = [], normal = b.steine.flatMap((s, i) => (s?.art ? [i] : []));

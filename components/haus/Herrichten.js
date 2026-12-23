@@ -1,10 +1,11 @@
-/** Sheet "Herrichten": spend wisps to bring the colour back, piece by piece. */
+/** Sheet "Herrichten": spend wisps to rebuild the house piece by piece, and change its colours. */
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SCHRITTE } from '../../assets/haus/schritte';
+import { STILE } from '../../assets/haus/stile';
 import { STEINE } from '../../assets/haus/raetsel';
-import { AREAS, BED, EYE_GEMS, STEPS, TOTAL_STEPS, doneSteps, openJobs } from '../../game/haus/herrichten';
+import { AREAS, BED, EYE_GEMS, STEPS, TOTAL_STEPS, doneSteps, openJobs, stepsOf } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
@@ -13,9 +14,31 @@ import Txt from '../hud/Txt';
 const effectOf = ({ area, step }) => {
   const { room } = AREAS[area];
   if (room === undefined) return `Bringt ${EYE_GEMS} Kristalle`;
-  return step + 1 === BED && room > 1 ? 'Öffnet das Zimmer für Gäste!' : 'Zimmer kann weiter wachsen, Gäste zahlen +5 %';
+  return step + 1 === BED && room > 0 ? 'Öffnet das Zimmer für Gäste!' : 'Zimmer kann weiter wachsen, Gäste zahlen +5 %';
 };
 
+/** Finished things that come in several colours. */
+function Umgestalten({ renov }) {
+  const keys = Object.keys(STILE).filter(k => { const [area, n] = k.split('-'); return stepsOf(renov, area) > Number(n); });
+  if (!keys.length) return null;
+  return (
+    <>
+      <Txt size={15} color="#ffc94a">Umgestalten</Txt>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stile}>
+        {keys.map(k => {
+          const [area, n] = k.split('-');
+          return (
+            <Pressable key={k} onPress={() => { useUi.getState().closeSheet(); useUi.setState({ stilwahl: k }); }} accessibilityRole="button" accessibilityLabel={`${AREAS[area].name}: ${AREAS[area].steps[n]} umgestalten`} style={styles.stil}>
+              <View style={styles.farben}>{STILE[k].farben.map(f => <View key={f} style={[styles.farbe, { backgroundColor: f }]} />)}</View>
+              <Txt size={12} numberOfLines={1}>{AREAS[area].steps[n]}</Txt>
+              <Txt size={11} color="#d8ccf8" numberOfLines={1}>{AREAS[area].name}</Txt>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </>
+  );
+}
 
 export default function Herrichten() {
   const { licht, renov, level } = useHotel(s => s.haus);
@@ -36,7 +59,7 @@ export default function Herrichten() {
         <Txt size={26}>{licht}</Txt>
         <View style={styles.flex}>
           <View style={styles.bar}><View style={[styles.fill, { width: `${(done / TOTAL_STEPS) * 100}%` }]} /></View>
-          <Txt size={12} color="#d8ccf8">Farbe zurück: {done} von {TOTAL_STEPS}</Txt>
+          <Txt size={12} color="#d8ccf8">Wieder ganz: {done} von {TOTAL_STEPS}</Txt>
         </View>
       </View>
       {jobs.map(job => (
@@ -57,6 +80,7 @@ export default function Herrichten() {
       <GameButton grad="orange" onPress={puzzle} style={styles.puzzle}>
         <View style={styles.cost}><Icon name="puzzle" size={22} color="#fff" /><Txt size={19}>Rätsel {level + 1} spielen</Txt></View>
       </GameButton>
+      <Umgestalten renov={renov} />
     </>
   );
 }
@@ -74,4 +98,8 @@ const styles = StyleSheet.create({
   cost: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   mini: { width: 22, height: 22 },
   puzzle: { minHeight: 52, justifyContent: 'center' },
+  stile: { gap: 8 },
+  stil: { width: 124, alignItems: 'center', gap: 3, backgroundColor: '#4d358c', borderRadius: 14, padding: 8 },
+  farben: { flexDirection: 'row', gap: 4 },
+  farbe: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#fff' },
 });

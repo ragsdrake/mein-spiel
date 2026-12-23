@@ -13,6 +13,8 @@ GUESTS = {'gespenst': (F.GEIST, None), 'poltergeist': (F.GRUEN, 'schlaf'), 'bans
 POSES = {'muede': ('muede', 'runter', (0.06, 0, 0)), 'schlaf': ('schlaf', 'runter', (0, 0.10, 0)), 'froh': ('froh', 'winken', (0, 0, 0.12)), 'buh': ('buh', 'hoch', (0.05, 0, 0))}
 jobs = {f'{g}-{p}': (lambda c=c, h=h, q=q: F.ghost((0, 0, 0), q[2], 1.0, c, q[0], q[1], h)) for g, (c, h) in GUESTS.items() for p, q in POSES.items()}
 jobs |= {'knochenbert': lambda: F.skeleton((0, 0, 0), (0, 0, -0.12)), 'kathi': lambda: F.witch((0, 0, 0), (0, 0, 0.12)), 'modrine': lambda: F.zombie((0, 0, 0), (0, 0, 0.2)), 'sonnenschein': lambda: F.sunny((0, 0, 0), (0, 0, -0.35)), 'sonnenschein-angst': lambda: F.sunny((0, 0, 0), (0, 0, 0.3), scared=True)}
+jobs |= {f'{k}{"-angst" if a else ""}': (lambda k=k, a=a: F.mensch(k, rot=(0, 0, 0.12), angst=a)) for k in F.MENSCHEN for a in (False, True)}
+jobs |= {'dieb': lambda: F.dieb((0, 0, 0), (0, 0, 0.35)), 'poltergeist-wild': lambda: F.ghost((0, 0, 0), (0, 0.12, 0.1), 1.0, F.GRUEN, 'buh', 'winken', 'schlaf')}
 
 cam = bpy.data.cameras.new('Kamera'); co = bpy.data.objects.new('Kamera', cam); col.objects.link(co); sc.camera = co
 cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 36; cam.lens = 36 * 24 / 2.5; co.location = (0, -24, 1.6); co.rotation_euler = (pi / 2, 0, 0); cam.shift_y = (1.25 - 0.075 - 1.6) / 2.5

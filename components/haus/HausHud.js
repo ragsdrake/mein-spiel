@@ -18,7 +18,9 @@ import { auftragDone } from '../../game/haus/auftraege';
 import { openJobs } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
+import { genommen, sonneOffen } from '../../game/haus/sonnenhotel';
 import Txt from '../hud/Txt';
+import { KapitelZeile } from './Kapitel';
 
 const PANEL = 'rgba(36, 24, 72, 0.86)';
 
@@ -48,6 +50,9 @@ export function TopLine() {
   const eventReady = useHotel(s => { const e = s.eventProgress(); return MILESTONES.some((m, i) => e.points >= m.points && !e.claimed.includes(i)); });
   const series = useHaus(s => s.series);
   const level = useHotel(s => s.haus.level);
+  const map = useHotel(s => s.haus.level > 0);
+  const mapReady = useHotel(s => sonneOffen(s.haus));
+  const taken = useHotel(s => genommen(s.haus));
   const stars = starsFor(earned);
   const ev = currentEvent();
   return (
@@ -63,10 +68,12 @@ export function TopLine() {
         </Pressable>
         <Pressable style={styles.gear} onPress={() => openSheet('settings')} accessibilityLabel="Einstellungen" hitSlop={6}><Icon name="cog" size={22} color="#fff" /></Pressable>
       </View>
+      <View style={styles.kapitel}><KapitelZeile /></View>
       {(stars > 0 || level > 0) && (
         <View style={styles.side} pointerEvents="box-none">
           <Pressable style={styles.round} onPress={() => openSheet('quests')} accessibilityLabel="Aufträge"><Icon name="clipboard-check" size={24} color="#fff" />{questReady && <View style={styles.dot} />}</Pressable>
           <Pressable style={[styles.round, { backgroundColor: ev.dark }]} onPress={() => openSheet('event')} accessibilityLabel={`Event ${ev.name}`}><Icon name={ev.icon} size={24} color="#fff" />{eventReady && <View style={styles.dot} />}</Pressable>
+          {map && <Pressable style={[styles.round, styles.map]} onPress={() => useUi.setState({ buehne: 'karte', sheet: null })} accessibilityLabel={`Karte der Nachtwelt, ${taken} von 8 Zimmern übernommen`}><Icon name="map-legend" size={24} color="#fff" />{mapReady && <View style={styles.dot} />}</Pressable>}
         </View>
       )}
       {series > 1 && (
@@ -140,7 +147,7 @@ export function BottomLine({ openAlbum }) {
       <Tab icon="storefront" label="Betrieb" onPress={() => openSheet('ops')} dot={ops} />
       <SpookButton />
       <Tab icon="account-tie" label="Personal" onPress={() => openSheet('staff')} dot={staff} />
-      <Tab icon="book-open-variant" label="Gäste" onPress={openAlbum} dot={Boolean(stories)} />
+      <Tab icon="book-open-variant" label="Logbuch" onPress={openAlbum} dot={Boolean(stories)} />
     </View>
   );
 }
@@ -154,9 +161,11 @@ const styles = StyleSheet.create({
   fill: { height: '100%', backgroundColor: '#ffc94a' },
   boost: { backgroundColor: '#1f9a4c', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
   gear: { width: 40, height: 40, borderRadius: 14, backgroundColor: PANEL, alignItems: 'center', justifyContent: 'center' },
-  side: { position: 'absolute', left: 8, top: 54, gap: 8 },
+  kapitel: { marginHorizontal: 8, marginTop: 6, zIndex: 3 },
+  map: { backgroundColor: '#8a4a1a' },
+  side: { position: 'absolute', left: 8, top: 106, gap: 8 },
   round: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#23814a', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  series: { position: 'absolute', top: 54, alignSelf: 'center', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: PANEL, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
+  series: { position: 'absolute', top: 106, alignSelf: 'center', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: PANEL, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
   bottom: {
     flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: 64, backgroundColor: '#2a1a54', borderTopWidth: 3, borderTopColor: '#5a3aa0', paddingBottom: 5,
   },

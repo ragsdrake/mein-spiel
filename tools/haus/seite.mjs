@@ -7,12 +7,12 @@ import { extname, join } from 'node:path';
 
 const root = new URL('../../dist-haus', import.meta.url).pathname;
 const dir = join(root, '_expo/static/js/web');
-const TYPE = { '.webp': 'image/webp', '.png': 'image/png', '.ttf': 'font/ttf' };
+const TYPE = { '.webp': 'image/webp', '.png': 'image/png', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg' };
 // only what the game shows: its pictures, the display font and one icon font
 const used = (p) => p.startsWith('/assets/assets/haus/') || /LilitaOne_400Regular|\/MaterialCommunityIcons\./.test(p);
 let n = 0;
 let js = readFileSync(join(dir, readdirSync(dir).find(f => f.startsWith('entry') && f.endsWith('.js'))), 'utf8');
-js = js.replace(/"(\/assets\/[^"]+\.(?:webp|png|ttf))"/g, (all, p) => {
+js = js.replace(/"(\/assets\/[^"]+\.(?:webp|png|ttf|mp3))"/g, (all, p) => {
   if (!used(p)) return all;
   n++;
   return `"data:${TYPE[extname(p)]};base64,${readFileSync(join(root, p)).toString('base64')}"`;
@@ -23,7 +23,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Spukhotel Nachtruh</title>
-<meta name="claude:search" content="Spielbare Greybox eines Idle Games: ein graues Puppenhaus-Hotel für erschöpfte Gespenster. Müde Gäste zieht man mit dem Finger in das Zimmer mit dem passenden Zeichen, sammelt Münzen, baut Zimmer aus und verjagt Herrn Sonnenschein mit dem großen Spuk. Hochkant fürs Handy, lila Bedienleiste, 3D-Figuren.">
+<meta name="claude:search" content="Idle Game mit Rätseln: Nach einer Sturmnacht ist vom Spukhotel nur ein Zimmer übrig. Müde Gespenster unterbringen, Drei-gewinnt-Rätsel lösen, das Haus wieder aufbauen und einrichten, Rohrbrüche und Diebe meistern und das Hotel Sonnenschein der Menschen übernehmen. Mit Film, Musik und Geräuschen. Hochkant fürs Handy, lila Bedienleiste, 3D-Figuren.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
 html, body { height: 100%; margin: 0; background: #171230; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

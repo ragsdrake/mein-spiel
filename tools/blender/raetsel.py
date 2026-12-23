@@ -103,12 +103,36 @@ def mopp():
     rod('Stiel', (0.75, 0, 1.0), (-0.25, 0, -0.30), 0.08, 0.08, P('holz', (0.62, 0.28, 0.08), 0.4)); box('Kopf', (0.75, 0.3, 0.2), (-0.32, 0, -0.38), P('mrot', (0.90, 0.05, 0.20)), (0, 0.4, 0), 0.06)
     for k in range(13): u = (k - 6) / 6; tube('Faden', [(-0.32 + 0.34 * u, -0.1 * (k % 2), -0.42 - 0.14 * u), (-0.42 + 0.60 * u, -0.15, -0.72), (-0.45 + 0.85 * u, -0.05, -1.02 + 0.04 * (k % 3))], 0.10, P('fransen', (0.85, 0.92, 1.0), 0.6))
 
+def rohr(arme):  # Kupferrohr fuer den Rohrbruch; arme: 0 oben, 1 rechts, 2 unten, 3 links. Fuellt das Feld bis zum Rand
+    k, r = P('kupfer', (0.85, 0.30, 0.10), 0.22, metal=0.85), P('messing', (0.95, 0.60, 0.12), 0.2, metal=1.0)
+    ri = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+    if len(arme) == 2 and (arme[0] + arme[1]) % 2:
+        a, b = ri[arme[0]], ri[arme[1]]; tube('Bogen', [(a[0] * 1.22, 0, a[1] * 1.22), (a[0] * 0.62, 0, a[1] * 0.62), ((a[0] + b[0]) * 0.18, 0, (a[1] + b[1]) * 0.18), (b[0] * 0.62, 0, b[1] * 0.62), (b[0] * 1.22, 0, b[1] * 1.22)], 0.36, k)
+    elif len(arme) == 2: rod('Rohr', (0, 0, 1.22), (0, 0, -1.22), 0.36, 0.36, k)
+    else:
+        for i in arme: x, z = ri[i]; rod('Rohr', (0, 0, 0), (x * 1.22, 0, z * 1.22), 0.36, 0.36, k)
+        if len(arme) != 2: ball('Mitte', 0.47, (0, 0, 0), r)
+    for i in arme:
+        x, z = ri[i]; rod('Muffe', (x * 0.86, 0, z * 0.86), (x * 1.10, 0, z * 1.10), 0.48, 0.48, r)
+def hahn():  # Anfang und Ende der Leitung
+    rohr([1]); torus('Rad', 0.52, 0.11, (0, -0.55, 0), P('rad', (0.90, 0.03, 0.05), 0.25), (pi / 2, 0, 0))
+    for a in (0, pi / 2): rod('Speiche', (-0.5 * cos(a), -0.55, -0.5 * sin(a)), (0.5 * cos(a), -0.55, 0.5 * sin(a)), 0.07, 0.07, P('rad', (0.90, 0.03, 0.05), 0.25))
+def kerze(an=True):
+    w = leucht('wachs', (1.0, 0.72, 0.38), 0.55) if an else P('wachs2', (0.42, 0.38, 0.46), 0.5)
+    lathe('Teller', [(0, -1.0), (0.80, -1.0), (0.95, -0.84), (0.86, -0.80), (0.70, -0.90), (0, -0.90)], P('gold', (0.95, 0.55, 0.08), 0.2, metal=1.0), (0, 0, 0), 64); torus('Griff', 0.24, 0.07, (1.0, 0, -0.72), P('gold', (0.95, 0.55, 0.08), 0.2, metal=1.0), (pi / 2, 0, 0))
+    rod('Wachs', (0, 0, -0.92), (0, 0, 0.16), 0.40, 0.37, w)
+    for a, l in ((-0.9, 0.5), (-1.6, 0.75), (-2.3, 0.35)): rod('Tropfen', (0.36 * cos(a), 0.36 * sin(a), 0.14), (0.38 * cos(a), 0.38 * sin(a), 0.14 - l), 0.10, 0.08, w)
+    rod('Docht', (0, 0, 0.14), (0.02, 0, 0.34), 0.035, 0.03, schwarz())
+    if an: lathe('Flamme', [(0, 0.24), (0.20, 0.40), (0.24, 0.55), (0.14, 0.82), (0, 1.10)], leucht('flamme', (1.0, 0.36, 0.02), 2.4), (0, 0, 0), 32); ball('Kern', (0.11, 0.05, 0.18), (0, -0.24, 0.50), leucht('fkern', (1, 0.95, 0.6), 3))
+    else: tube('Rauch', [(0.02, 0, 0.38), (-0.10, 0, 0.60), (0.10, 0, 0.82), (-0.02, 0, 1.05)], 0.05, P('rauch', (0.55, 0.52, 0.66), 0.8))
+
 cam = bpy.data.cameras.new('K'); co = bpy.data.objects.new('K', cam); col.objects.link(co); sc.camera = co; cam.type = 'ORTHO'; cam.ortho_scale = 2.4; co.location = (0, -10, 0.9); aim(co, (0, 0, 0))
 w = bpy.data.worlds.new('Welt'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.55, 0.55, 0.75, 1); bg.inputs[1].default_value = 0.9
 for loc, e, c, s in (((-3, -5, 5), 520, (1, 0.96, 0.9), 2.5), ((4, -4, -1), 120, (0.8, 0.7, 1), 2), ((1, 4, 5), 300, (0.8, 0.7, 1), 2)): aim(lamp(loc, e, c, s, 'AREA'), (0, 0, 0))
 render_setup(A.samples); sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; sc.view_settings.exposure = 0; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.resolution_x = sc.render.resolution_y = 200
 keep = set(bpy.data.objects)
 jobs = {f.__name__: f for f in (kuerbis, geist, trank, mond, fledermaus, pilz, besen, kessel, kugel, kiste, spinnwebe, irrlicht, mopp)}; jobs['kiste-bruch'] = lambda: kiste(True)
+jobs.update({'rohr-i': lambda: rohr([0, 2]), 'rohr-l': lambda: rohr([0, 1]), 'rohr-t': lambda: rohr([0, 1, 3]), 'hahn': hahn, 'kerze': kerze, 'kerze-aus': lambda: kerze(False)})
 for name, make in jobs.items():
     if A.only and name not in A.only.split(','): continue
     make(); sc.render.filepath = os.path.abspath(f'{A.out}/{name}.png'); bpy.ops.render.render(write_still=True)

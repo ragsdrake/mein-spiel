@@ -2,6 +2,7 @@
 
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { ton } from '../../game/ton';
 import { C, GRAD } from './theme';
 
 export default function GameButton({ grad = 'green', disabled, onPress, style, children, radius = 14, hitSlop }) {
@@ -9,7 +10,7 @@ export default function GameButton({ grad = 'green', disabled, onPress, style, c
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={onPress && ((e) => { ton('tippen', { volume: 0.45 }); onPress(e); })}
       disabled={disabled}
       hitSlop={hitSlop}
       style={({ pressed }) => [styles.wrap, { borderRadius: radius }, pressed && !disabled && styles.pressed, style]}

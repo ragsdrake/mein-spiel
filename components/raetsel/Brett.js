@@ -9,24 +9,27 @@ import Animated, {
   Easing, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { STEINE } from '../../assets/haus/raetsel';
+import { Blitze, FARBE, Knall, Punkte, Splitter, Strahl } from './Effekte';
 
 export const T = { swap: 150, burst: 230, fall: 300, turn: 420, shuffle: 420 };
 
 const Stone = memo(function Stone({ art, kind, x, y, from, cell, hint, picked }) {
-  const px = useSharedValue(x * cell), py = useSharedValue((from ?? y) * cell), k = useSharedValue(1);
+  const px = useSharedValue(x * cell), py = useSharedValue((from ?? y) * cell), k = useSharedValue(1), sq = useSharedValue(0);
   const old = useRef({ x, y: from ?? y });
   useEffect(() => {
     const o = old.current;
     const drop = y - o.y > 0 && x === o.x && !(y - o.y === 1 && from === undefined && o.swap);
     px.value = withTiming(x * cell, { duration: T.swap });
     py.value = withTiming(y * cell, { duration: drop ? T.fall : T.swap, easing: drop ? Easing.bezier(0.5, 0, 0.75, 1.15) : Easing.out(Easing.quad) });
+    // lands with a small bounce
+    if (drop) sq.value = withDelay(T.fall - 20, withSequence(withTiming(1, { duration: 60 }), withTiming(-0.5, { duration: 80 }), withTiming(0, { duration: 80 })));
     old.current = { x, y };
-  }, [x, y, cell, from, px, py]);
+  }, [x, y, cell, from, px, py, sq]);
   useEffect(() => {
     k.value = hint || picked ? withRepeat(withSequence(withTiming(1.14, { duration: 260 }), withTiming(0.94, { duration: 260 })), -1) : withTiming(1, { duration: 80 });
   }, [hint, picked, k]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: px.value }, { translateY: py.value }] }));
-  const pop = useAnimatedStyle(() => ({ transform: [{ rotate: kind === 'besenV' ? '-90deg' : '0deg' }, { scale: k.value }] }));
+  const pop = useAnimatedStyle(() => ({ transform: [{ rotate: kind === 'besenV' ? '-90deg' : '0deg' }, { translateY: sq.value * cell * 0.07 }, { scaleX: k.value * (1 + sq.value * 0.14) }, { scaleY: k.value * (1 - sq.value * 0.16) }] }));
   const name = kind ? (kind.startsWith('besen') ? 'besen' : kind) : art;
   const size = cell * (kind ? 0.98 : 0.9);
   return (
@@ -38,26 +41,15 @@ const Stone = memo(function Stone({ art, kind, x, y, from, cell, hint, picked })
   );
 });
 
-/** Sweep, blast or sparkle on top of the board. */
+/** One burst: beams, blasts and lightning by special stone, shards for every cell that went. */
 function Effect({ e, cell, w, h }) {
-  const k = useSharedValue(0);
-  useEffect(() => { k.value = withTiming(1, { duration: 340, easing: Easing.out(Easing.cubic) }); }, [k]);
-  const line = useAnimatedStyle(() => ({ opacity: 1 - k.value, transform: e.kind === 'reihe' ? [{ scaleX: 0.15 + k.value }, { scaleY: 1 - k.value * 0.5 }] : [{ scaleY: 0.15 + k.value }, { scaleX: 1 - k.value * 0.5 }] }));
-  const ring = useAnimatedStyle(() => ({ opacity: 1 - k.value, transform: [{ scale: 0.2 + k.value }] }));
-  const x = (e.i % w) * cell, y = Math.floor(e.i / w) * cell;
-  if (e.kind === 'reihe') return <Animated.View style={[styles.fx, styles.line, { left: 0, top: e.y * cell + cell * 0.2, width: w * cell, height: cell * 0.6 }, line]} />;
-  if (e.kind === 'spalte') return <Animated.View style={[styles.fx, styles.line, { top: 0, left: e.x * cell + cell * 0.2, height: h * cell, width: cell * 0.6 }, line]} />;
-  if (e.kind === 'knall' || e.kind === 'alles') {
-    const r = (e.kind === 'alles' ? 7 : e.r + 0.7) * cell;
-    return <Animated.View style={[styles.fx, styles.ring, { left: x + cell / 2 - r, top: y + cell / 2 - r, width: 2 * r, height: 2 * r, borderRadius: r }, ring]} />;
-  }
-  return e.cells.slice(0, 24).map(c => <Spark key={c} x={(c % w) * cell} y={Math.floor(c / w) * cell} cell={cell} />);
-}
-function Spark({ x, y, cell }) {
-  const k = useSharedValue(0);
-  useEffect(() => { k.value = withTiming(1, { duration: 340 }); }, [k]);
-  const style = useAnimatedStyle(() => ({ opacity: 1 - k.value, transform: [{ scale: 0.4 + k.value * 0.8 }] }));
-  return <Animated.View style={[styles.fx, styles.spark, { left: x, top: y, width: cell, height: cell, borderRadius: cell / 2 }, style]} />;
+  const at = (i) => ({ x: (i % w + 0.5) * cell, y: (Math.floor(i / w) + 0.5) * cell });
+  if (e.kind === 'splitter') return <Splitter spots={e.spots.map(p => ({ ...at(p.i), color: FARBE[p.art] ?? '#fff' }))} cell={cell} strong={e.strong} />;
+  if (e.kind === 'punkte') return <Punkte {...at(e.i)} n={e.n} round={e.round} />;
+  if (e.kind === 'reihe') return <Strahl reihe at={e.y} from={e.i % w} w={w} h={h} cell={cell} />;
+  if (e.kind === 'spalte') return <Strahl at={e.x} from={Math.floor(e.i / w)} w={w} h={h} cell={cell} />;
+  if (e.kind === 'knall' || e.kind === 'alles') return <Knall {...at(e.i)} r={(e.kind === 'alles' ? 7 : e.r + 0.7) * cell} />;
+  return <Blitze from={at(e.i)} to={e.cells.map(at)} cell={cell} />;
 }
 
 function Crate({ n, x, y, cell }) {
@@ -158,8 +150,4 @@ const styles = StyleSheet.create({
   stone: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
   web: { borderRadius: 7, backgroundColor: 'rgba(230, 230, 255, 0.10)' },
   web2: { backgroundColor: 'rgba(230, 230, 255, 0.32)' },
-  fx: { position: 'absolute' },
-  line: { backgroundColor: '#fff3c0', borderRadius: 30 },
-  ring: { backgroundColor: 'rgba(255, 170, 60, 0.75)', borderWidth: 6, borderColor: '#fff3c0' },
-  spark: { backgroundColor: '#e6d4ff' },
 });

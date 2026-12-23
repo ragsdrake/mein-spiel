@@ -16,8 +16,8 @@ const TEXT = {
   putzen: 'Igitt, Schleim! Tippe das Zimmer an.',
   bar:    'Durst! Tippe den Gast an der Bar an.',
   ausbau: 'Genug Münzen! Tippe das Zimmer an und bau es aus.',
-  raetsel: 'Alles grau! Löse ein Rätsel und fang ein Irrlicht. Es bringt die Farbe zurück!',
-  herrichten: 'Du hast ein Irrlicht! Tippe unten auf Herrichten.',
+  raetsel: 'Nur ein Zimmer ist noch ganz! Löse ein Rätsel und fang Irrlichter. Sie bauen das Haus wieder auf.',
+  herrichten: 'Du hast Irrlichter! Tippe unten auf Herrichten.',
   auftrag: 'Ein Auftrag ist fertig! Hol dir links oben die Belohnung.',
   spuk:   'Herr Sonnenschein will das Haus abreißen! Drück unten auf SPUK!',
 };

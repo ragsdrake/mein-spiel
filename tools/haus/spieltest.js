@@ -7,7 +7,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '../../dist-haus');
 const [out = '.', secs = '40', size = '390x844'] = process.argv.slice(2);
 const [W, H] = size.split('x').map(Number);
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => {
   let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, 'index.html');
   r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
@@ -18,9 +18,9 @@ const server = http.createServer((q, r) => {
   const p = await c.newPage(); p.setDefaultTimeout(9000); const errors = [];
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await p.goto(`http://localhost:${server.address().port}/#test`);
-  await p.getByText('Los geht').waitFor({ timeout: 9000 }).catch(async (e) => { console.log(errors.slice(0, 4), await p.evaluate(() => document.body.innerText.slice(0, 300))); throw e; });
+  await p.getByText('Ohne Film spielen').waitFor({ timeout: 9000 }).catch(async (e) => { console.log(errors.slice(0, 4), await p.evaluate(() => document.body.innerText.slice(0, 300))); throw e; });
   let n = 0; const shot = async (name) => { await p.screenshot({ path: path.join(out, `${W}-${String(n++).padStart(2, '0')}-${name}.png`) }); };
-  await p.waitForTimeout(900); await shot('start'); await p.getByText('Los geht').tap(); await p.waitForTimeout(3200); await shot('hinweis');
+  await p.waitForTimeout(900); await shot('start'); await p.getByText('Ohne Film spielen').tap(); await p.evaluate(() => { globalThis.__haus.haus.unfallTimer = 1e9; }); await p.waitForTimeout(3200); await shot('hinweis');
   const cdp = await c.newCDPSession(p);
   const w = Math.min(W, H * 0.62), s = Math.max(w / 1080, Math.min(w / 1000, (H - 64) / 1900)), L = (W - w) / 2 + (w - 1080 * s) / 2, T = H - 64 - 1920 * s;
   const px = (x, y) => ({ x: L + x * s, y: T + y * s });
@@ -43,6 +43,7 @@ const server = http.createServer((q, r) => {
     if (st.hint) { await p.waitForTimeout(250); await once('hinweis-' + st.hint); }
     if (st.story) { await p.waitForTimeout(500); await once('geschichte'); await p.getByText(/Gute Besserung!|Hurra!/).tap(); await p.waitForTimeout(400); continue; }
     if (await p.getByText('Juhu!').count()) { await p.waitForTimeout(900); await once('stern'); await p.getByText('Juhu!').tap(); await p.waitForTimeout(400); continue; }
+    if (await p.getByText('Umblättern').count()) { await p.waitForTimeout(500); await once('kapitel'); await p.getByText('Umblättern').first().tap(); await p.waitForTimeout(500); continue; }
     if (st.villain === 'steht') { await p.waitForTimeout(500); await once('sonnenschein'); await p.getByLabel('Großer Spuk bereit').tap({ force: true }); await p.waitForTimeout(450); await once('spuk'); await p.waitForTimeout(700); await once('flucht'); continue; }
     if (st.ready.length) { const z = px(...BED[st.ready[0]]); await p.touchscreen.tap(z.x, z.y); await p.waitForTimeout(250); await once('buh'); continue; }
     const free = st.rooms.map((l, i) => i).filter(i => st.rooms[i] > 0 && !st.occ[i] && !st.dirty[i]);
@@ -63,7 +64,7 @@ const server = http.createServer((q, r) => {
   } await shot('karte'); const karte = await p.getByText('WAS DIESES ZIMMER').count() > 0;
   const lvl0 = (await state()).rooms[0]; const up = p.getByText('VERBESSERN'); if (karte) await up.tap({ timeout: 3000 });
   await p.waitForTimeout(300); const gekauft = (await state()).rooms[0] > lvl0; await shot('gekauft'); await p.touchscreen.tap(W / 2, 24); await p.waitForTimeout(500);
-  await p.getByLabel('Gäste', { exact: true }).tap(); await p.waitForTimeout(600); await p.getByText('Huschi').tap(); await p.waitForTimeout(300); await shot('album'); await p.touchscreen.tap(W / 2, 60); await p.waitForTimeout(400);
+  await p.getByLabel('Logbuch', { exact: true }).tap(); await p.waitForTimeout(700); await shot('logbuch'); await p.getByLabel('Logbuch schließen').tap(); await p.waitForTimeout(400);
   await p.getByLabel('Personal').tap(); await p.waitForTimeout(600); await shot('personal');
   // jedes Menue einmal oeffnen, dabei darf nichts weiss werden
   await p.evaluate(() => { const S = globalThis.__haus.useHotel; S.setState({ event: { key: null, points: 0, claimed: [], seen: null, trophies: 0 } }); });

@@ -11,8 +11,14 @@ const useUi = create((set) => ({
   target:    null,
   /** True while app/haus.js is open. */
   dollhouse: false,
-  /** The puzzle covers the house; the hotel waits meanwhile. */
+  /** The puzzle covers the house; the hotel waits meanwhile. true, or { art: 'sonne' | 'polter', … } for the special ones. */
   raetsel:   false,
+  /** Full screens over the house: 'karte' | 'sonne' | 'rohr' | 'kerzen' | 'film' | null */
+  buehne:    null,
+  /** Step whose colours are being chosen, e.g. 'gruft2-0'. */
+  stilwahl:  null,
+  /** Colours shown while choosing: { key, id }. */
+  vorschau:  null,
   /** Job just done in the house: { area, step, cost, name, key } — its colour floods in. */
   fresh:     null,
   /** Rewarded-ad placeholder: { placement, resolve } while "playing". */

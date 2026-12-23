@@ -15,13 +15,15 @@ import {
   drinkPrice, receptionUpgradeCost, roomPrice, roomUnlockCost, roomUpgradeCost, spawnInterval,
   staffSpeed, staffUpgradeCost, starsFor,
 } from '../../game/config';
-import { fmt } from '../../game/format';
+import { fmt, fmtDuration } from '../../game/format';
 import { HOTELS, getHotel } from '../../game/hotels';
 import { QUEST_KINDS, questDone, questProgress } from '../../game/quests';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import { showRewardedAd } from '../../game/ads';
 import { QUALITY } from '../../game/quality';
+import { HELFER_PACK, HELFER_STUNDEN, WAREN } from '../../game/haus/laden';
+import { anpassen, ton } from '../../game/ton';
 import Auftraege from '../haus/Auftraege';
 import Herrichten from '../haus/Herrichten';
 import { EventTab } from './Events';
@@ -361,7 +363,71 @@ function GuestsTab() {
   });
 }
 
+/** Dollhouse only: helpers for the puzzle, and test purchases (game/haus/laden.js). */
+function HausLaden() {
+  const frei = useHotel(s => s.haus.helferAb ?? 0);
+  const gekauft = useHotel(s => s.haus.gekauft) ?? {};
+  const [now] = useState(() => Date.now());
+  const [frage, setFrage] = useState(null);
+  const wait = Math.max(0, (frei - now) / 1000);
+  const hole = async () => {
+    if (!(await showRewardedAd('helfer'))) return;
+    useHotel.getState().addBooster(1);
+    useHotel.getState().hausPatch({ helferAb: Date.now() + HELFER_STUNDEN * 3600e3 });
+  };
+  const kaufe = (w) => {
+    if (frage !== w.id) { setFrage(w.id); return; }
+    useHotel.getState().kaufe(w);
+    ton('muenzen');
+    setFrage(null);
+  };
+  return (
+    <>
+      <Section title="Helfer fürs Rätsel" />
+      <Row icon="broom" iconColor={C.gold} title="Ein Mopp und ein Fegewind" subtitle={wait ? `Wieder da in ${fmtDuration(wait)}` : `Video ansehen, alle ${HELFER_STUNDEN} Stunden`}
+        right={(
+          <GameButton grad="blue" disabled={wait > 0} style={styles.buy} onPress={hole}>
+            <Icon name="movie-open-play" size={20} color={C.white} /><Txt size={12}>Gratis</Txt>
+          </GameButton>
+        )} />
+      <Row icon="toolbox" iconColor={C.green} title="Putzkoffer" subtitle={`Je ${HELFER_PACK.n} Mopps und Fegewinde`}
+        right={<BuyButton gems cost={HELFER_PACK.gems} label="Holen" onPress={() => { if (useHotel.getState().spendGems(HELFER_PACK.gems)) useHotel.getState().addBooster(HELFER_PACK.n); }} />} />
+      <Section title="Unterstützen (Testversion: es wird nichts abgebucht)" />
+      {WAREN.map(w => {
+        const weg = w.einmal && gekauft[w.id];
+        return (
+          <Row key={w.id} icon={w.icon} iconColor={w.farbe} title={w.name} subtitle={frage === w.id ? 'Testkauf ohne Geld. Wirklich holen?' : w.text}
+            right={weg ? <Tag text="Gehört dir" grad="gold" /> : <GameButton grad={frage === w.id ? 'green' : 'purple'} style={styles.buy} onPress={() => kaufe(w)}><Txt size={15}>{frage === w.id ? 'Ja, testen' : w.preis}</Txt></GameButton>} />
+        );
+      })}
+    </>
+  );
+}
+
+const SCHALTER = [['ton', 'volume-high', 'Geräusche und Stimme'], ['musik', 'music', 'Musik'], ['wackeln', 'vibrate', 'Bildschirm wackelt bei Effekten']];
+function HausSchalter() {
+  const settings = useHotel(s => s.settings);
+  const setSetting = useHotel(s => s.setSetting);
+  const film = () => { useUi.getState().closeSheet(); useUi.setState({ buehne: 'film' }); };
+  return (
+    <>
+      <Section title="Ton und Effekte" />
+      {SCHALTER.map(([key, icon, title]) => {
+        const an = settings[key] !== false;
+        return (
+          <Row key={key} icon={icon} iconColor={an ? C.green : C.muted} title={title}
+            right={<GameButton grad={an ? 'green' : 'grey'} style={styles.buy} onPress={() => { setSetting(key, !an); if (key !== 'wackeln') anpassen(); }}><Txt size={16}>{an ? 'An' : 'Aus'}</Txt></GameButton>} />
+        );
+      })}
+      <Section title="Geschichte" />
+      <Row icon="movie-open" iconColor={C.gold} title="Film noch einmal ansehen" subtitle="Wie alles kaputtging"
+        right={<GameButton grad="orange" style={styles.buy} onPress={film}><Txt size={15}>Ansehen</Txt></GameButton>} />
+    </>
+  );
+}
+
 function ShopTab() {
+  const dollhouse = useUi(s => s.dollhouse);
   const adChest = useHotel(s => s.adChest);
   const adBoost = useHotel(s => s.adBoost);
   const buyBoost = useHotel(s => s.buyBoost);
@@ -413,9 +479,10 @@ function ShopTab() {
         icon="diamond-stone"
         iconColor={C.purple}
         title="Kristalle verdienen"
-        subtitle="Hotelsterne (+15) und Aufträge bringen Kristalle"
+        subtitle={dollhouse ? 'Sterne, Kapitel, Aufträge und Zwischenfälle bringen Kristalle' : 'Hotelsterne (+15) und Aufträge bringen Kristalle'}
         right={null}
       />
+      {dollhouse && <HausLaden />}
     </>
   );
 }
@@ -442,6 +509,7 @@ function SettingsTab() {
         Auf älteren Handys lieber „Mittel“.
       </Txt>
       </>)}
+      {dollhouse && <HausSchalter />}
       <Section title="Spielstand" />
       <Row
         icon="restart"

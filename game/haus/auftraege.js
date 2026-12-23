@@ -15,6 +15,7 @@ const HOTEL = [
   { stat: 'cleans',   from: 'modrine',     n: 6,  text: n => `Mach ${n} Zimmer sauber`,              say: 'Schleim ist schön. Aber nicht im Bett.' },
   { stat: 'spuk',     from: 'sonnenschein-angst', n: 1, max: 2, text: n => `Verjage mich ${n === 1 ? 'einmal' : `${n}-mal`}`, say: 'Wagt es ja nicht, mich noch mal zu erschrecken!' },
   { stat: 'upgrades', from: 'knochenbert', n: 3,  text: n => `Baue ${n}-mal etwas aus`,              say: 'Meine Knochen sagen: Da geht noch was.' },
+  { stat: 'unfall',   from: 'modrine',     n: 1,  max: 3, text: n => (n === 1 ? 'Behebe einen Zwischenfall' : `Behebe ${n} Zwischenfälle`), say: 'Wenn es tropft, klirrt oder dunkel wird: Ich bin gleich da. Also morgen.' },
   { stat: 'drinks',   from: 'kathi',       n: 6,  text: n => `Serviere ${n} Tassen Nebeltee`,        say: 'Der Tee dampft. Oder raucht er?', bar: true },
 ];
 const RAETSEL = [

@@ -16,19 +16,23 @@ import { STAFF_HIRE_COST, attractionCost, barUpgradeCost } from '../../game/conf
 import { fmt } from '../../game/format';
 import { currentEvent } from '../../game/events';
 import { ATTRACTIONS, BAR, IMG, LOBBY, ROOMS, TRAITS, traitsOf } from '../../game/haus/data';
-import { drag, drop, haus, learn, press, step, tap, useHaus } from '../../game/haus/sim';
+import { drag, drop, haus, learn, press, starteUnfall, step, tap, useHaus } from '../../game/haus/sim';
+import { SONNE } from '../../game/haus/sonnenhotel';
 import useHotel from '../../game/store';
+import { testStand } from '../../game/ton';
 import useUi from '../../game/ui';
 import Txt from '../hud/Txt';
 import { FONT } from '../hud/theme';
 import { Behind, Guest, Walker } from './Figures';
-import { Farbe, Flug } from './Farbe';
+import { Farbe, Flug, Truemmer } from './Farbe';
 import HintLayer from './HintLayer';
 import { Room } from './Rooms';
 import { place, views } from './views';
+import { Wetter } from './Wetter';
+import { UnfallImHaus, behebe, diebOrt } from './Zwischenfall';
 
 // browser tests (tools/haus/spieltest.js) look inside through this hook
-if (globalThis.location?.hash === '#test') globalThis.__haus = { haus, useHotel, useHaus, useUi };
+if (globalThis.location?.hash === '#test') globalThis.__haus = { haus, useHotel, useHaus, useUi, starteUnfall, SONNE, testStand };
 
 const buzz = (kind = 'Light') => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle[kind]).catch(() => {});
@@ -56,6 +60,12 @@ function draw(s) {
   place('modrine', s, { x: c.x, y: c.y, a: c.alpha, r: c.working ? Math.sin(t * 8) * 0.06 : c.path.length ? Math.sin(t * 8) * 0.04 : 0 });
   const v = haus.villain;
   if (v) place('sonne', s, { x: v.x, y: v.y - (v.path.length ? Math.abs(Math.sin(t * (v.state === 'flieht' ? 18 : 8))) * 12 : 0), a: v.alpha, r: v.path.length ? Math.sin(t * 10) * 0.05 : 0 });
+}
+
+/** The thief tiptoes; called with the rest. */
+function drawDieb(s) {
+  const d = diebOrt();
+  if (d) place('dieb', s, { x: d.x, y: d.y - Math.abs(Math.sin(haus.time * 9)) * 8, a: d.alpha, r: Math.sin(haus.time * 9) * 0.07, sx: d.dir < 0 ? -1 : 1 });
 }
 
 function Float({ f, s }) {
@@ -112,9 +122,12 @@ export default function HausScene({ s, left, top }) {
       raf = requestAnimationFrame(frame);
       const dt = last == null ? 0.016 : Math.min(0.25, (ts - last) / 1000);
       last = ts;
-      if (useUi.getState().raetsel) return;   // the hotel waits during a puzzle
+      const ui = useUi.getState();
+      // the hotel waits during the film, a puzzle and every full screen
+      if (ui.raetsel || ui.buehne || !useHotel.getState().haus.intro) return;
       step(dt);
       draw(scale.current);
+      drawDieb(scale.current);
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); views.clear(); };
@@ -150,6 +163,7 @@ export default function HausScene({ s, left, top }) {
         if (moved(g)) { haus.drag = null; return; }
         const res = tap(...at(e));
         if (res.done) buzz(res.done === 'spuk' ? 'Heavy' : 'Light');
+        if (res.unfall) behebe(res.unfall);
         if (res.sheet) useUi.getState().openSheet(res.sheet);
         if (res.open) {
           const { index } = res;
@@ -181,6 +195,9 @@ export default function HausScene({ s, left, top }) {
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shakeStyle]}>
         <Image source={HOUSE} style={{ width: IMG.w * s, height: IMG.h * s }} fadeDuration={0} />
         <Farbe s={s} />
+        <Truemmer s={s} />
+        <Wetter s={s} />
+        <UnfallImHaus s={s} />
         {ROOMS.map((_, i) => <Room key={i} i={i} s={s} dirty={rooms[i].dirty} taken={rooms[i].taken} wishes={held?.wishes} />)}
         {hs.staff.reception > 0
           ? <Behind figure="knochenbert" x={LOBBY.desk[0]} foot={LOBBY.desk[1]} cut={LOBBY.deskTop} s={s} />

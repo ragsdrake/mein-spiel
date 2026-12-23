@@ -1,28 +1,38 @@
 /**
- * app/haus.js — Spukhotel Nachtruh as a dollhouse (greybox for the fun test).
+ * app/haus.js — Spukhotel Nachtruh as a dollhouse.
  * Same save game, menus, quests and events as the main screen; new are the
- * house, the wishes, the guests' stories and Herr Sonnenschein (game/haus).
+ * house, the wishes, the guests' stories, the film, the puzzles, the mishaps
+ * and the human hotel across the street (game/haus).
  */
 
-import { useEffect, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HausScene from '../components/haus/HausScene';
 import { MissionBanner } from '../components/haus/Auftraege';
 import { BottomLine, PuzzleButton, TopLine } from '../components/haus/HausHud';
-import { Album, Opening, StoryPopup } from '../components/haus/Stories';
+import Film from '../components/haus/Film';
+import { Karte, Uebernahme } from '../components/haus/Karte';
+import { KapitelEnde } from '../components/haus/Kapitel';
+import Logbuch from '../components/haus/Steckbrief';
+import StilWahl from '../components/haus/Stil';
+import { StoryPopup } from '../components/haus/Stories';
+import { KerzenSpiel, RohrSpiel, UnfallBanner } from '../components/haus/Zwischenfall';
 import BuildSheet from '../components/hud/BuildSheet';
 import { AdOverlay, NightSummaryToast, OfflinePopup, StarUpPopup } from '../components/hud/Popups';
 import Raetsel from '../components/raetsel/Raetsel';
 import { applyTempo } from '../game/config';
 import { HAUS_TEMPO, IMG } from '../game/haus/data';
 import { levelCap } from '../game/haus/herrichten';
+import { klang } from '../game/haus/klang';
 import { resetHaus } from '../game/haus/sim';
 import useSessionTracking from '../game/session';
 import useHotel from '../game/store';
+import { anpassen, musik, ton, wecken } from '../game/ton';
 import useUi from '../game/ui';
 
 const BAR = 64;
+klang.play = ton;   // the rules may make a noise
 
 /** The house fills the width; on short screens the sky is cut, never the garden. */
 function fit(w, h, below) {
@@ -38,24 +48,39 @@ function Game() {
   const w = Math.min(win.width, win.height * 0.62);
   const view = fit(w, win.height, BAR + safe.bottom);
   const intro = useHotel(s => s.haus.intro);
+  const buehne = useUi(s => s.buehne);
+  const size = { width: w, height: win.height, safe };
   useSessionTracking();
+  useEffect(() => {
+    musik('musik_haus');   // begins with the first touch
+    const sub = AppState.addEventListener('change', (st) => anpassen(st === 'active'));
+    return () => { sub.remove(); musik(null); };
+  }, []);
+  const seen = useCallback(() => { useHotel.getState().hausPatch({ intro: true }); useUi.setState({ buehne: null }); }, []);
 
   return (
     <View style={styles.page}>
-      <View style={[styles.phone, { width: w }]}>
+      <View style={[styles.phone, { width: w }]} onTouchStart={wecken} onPointerDown={wecken}>
         <HausScene {...view} />
         <View style={[styles.top, { paddingTop: safe.top }]} pointerEvents="box-none"><TopLine /></View>
         <View style={[styles.bottom, { paddingBottom: safe.bottom }]}><BottomLine openAlbum={() => setAlbum(true)} /></View>
         <View style={[styles.puzzle, { bottom: BAR + safe.bottom + 14 }]} pointerEvents="box-none"><PuzzleButton /></View>
-        <MissionBanner top={safe.top + 52} />
+        <MissionBanner top={safe.top + 104} />
+        <UnfallBanner top={safe.top + 104} />
         <NightSummaryToast />
         <BuildSheet />
-        <Raetsel width={w} height={win.height} safe={safe} />
-        {album && <Album onClose={() => setAlbum(false)} />}
+        <StilWahl bottom={safe.bottom} />
+        {buehne === 'karte' && <Karte {...size} />}
+        {buehne === 'sonne' && <Uebernahme {...size} />}
+        {buehne === 'rohr' && <RohrSpiel {...size} />}
+        {buehne === 'kerzen' && <KerzenSpiel {...size} />}
+        <Raetsel {...size} />
+        {album && <Logbuch onClose={() => setAlbum(false)} {...size} />}
         <StoryPopup />
+        <KapitelEnde />
         <StarUpPopup />
         {intro && <OfflinePopup />}
-        <Opening />
+        {(!intro || buehne === 'film') && <Film {...size} nochmal={intro} onEnd={seen} />}
         <AdOverlay />
       </View>
     </View>
@@ -79,7 +104,7 @@ export default function HausScreen() {
     // furniture decides how far a room can grow
     useHotel.setState({ roomCap: (i) => levelCap(useHotel.getState().haus.renov, i) });
     setTempo(true);
-    return () => { undo(); useUi.setState({ dollhouse: false, raetsel: false }); useHotel.setState({ roomCap: null }); };
+    return () => { undo(); useUi.setState({ dollhouse: false, raetsel: false, buehne: null, stilwahl: null }); useHotel.setState({ roomCap: null }); };
   }, []);
   // first start, and again after "Spielstand zurücksetzen"
   useEffect(() => {

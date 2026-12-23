@@ -14,4 +14,10 @@ export const STEINE = {
   netz: require('./raetsel/spinnwebe.webp'),
   irrlicht: require('./raetsel/irrlicht.webp'),
   mopp: require('./raetsel/mopp.webp'),
+  'rohr-i': require('./raetsel/rohr-i.webp'),
+  'rohr-l': require('./raetsel/rohr-l.webp'),
+  'rohr-t': require('./raetsel/rohr-t.webp'),
+  'hahn': require('./raetsel/hahn.webp'),
+  'kerze': require('./raetsel/kerze.webp'),
+  'kerze-aus': require('./raetsel/kerze-aus.webp'),
 };

@@ -57,7 +57,7 @@ export const Room = memo(function Room({ i, s, dirty, taken, wishes }) {
 const styles = StyleSheet.create({
   room: { position: 'absolute', borderWidth: 3, borderColor: 'transparent', borderRadius: 6, zIndex: 3 },
   wisp: { width: 22, height: 22 },
-  locked: { backgroundColor: 'rgba(28, 20, 52, 0.42)', alignItems: 'center', justifyContent: 'center' },
+  locked: { alignItems: 'center', justifyContent: 'center' },
   no: { backgroundColor: 'rgba(28, 20, 52, 0.35)' },
   price: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#5a5478', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 6 },
   priceOn: { backgroundColor: '#12958a' },

@@ -1,6 +1,11 @@
 /** Pictures of the dollhouse, rendered by tools/blender (nachtruh.py, figuren_sprites.py). */
 
-export const HOUSE = require('./haus-greybox.webp');
+/** The house after the storm; the coloured steps and the debris (truemmer.js) lie on top. */
+export const HOUSE = require('./haus-basis.webp');
+export const FILM = {
+  glanz: require('./film/glanz.webp'), tag: require('./sonne-tag.webp'), nacht: require('./sonne-nacht.webp'), ruine: require('./ruine.webp'), licht: require('./film/licht.webp'),
+  regen: require('./film/regen.webp'), schein: require('./film/schein.webp'), pergament: require('./film/pergament.webp'),
+};
 
 /** 320 × 400 px each, all in the same scale; the feet stand 12 px above the lower edge. */
 export const FIGURES = {
@@ -33,4 +38,14 @@ export const FIGURES = {
   'ritter-schlaf': require('./figuren/ritter-schlaf.webp'),
   'sonnenschein': require('./figuren/sonnenschein.webp'),
   'sonnenschein-angst': require('./figuren/sonnenschein-angst.webp'),
+  'chef': require('./figuren/chef.webp'),
+  'chef-angst': require('./figuren/chef-angst.webp'),
+  'dame': require('./figuren/dame.webp'),
+  'dame-angst': require('./figuren/dame-angst.webp'),
+  'dieb': require('./figuren/dieb.webp'),
+  'poltergeist-wild': require('./figuren/poltergeist-wild.webp'),
+  'sportler': require('./figuren/sportler.webp'),
+  'sportler-angst': require('./figuren/sportler-angst.webp'),
+  'tourist': require('./figuren/tourist.webp'),
+  'tourist-angst': require('./figuren/tourist-angst.webp'),
 };

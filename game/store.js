@@ -21,7 +21,8 @@ import { HOTELS, getHotel } from './hotels';
 import { MILESTONES, currentEvent } from './events';
 import { makeQuest, questDone } from './quests';
 import { auftragDone, makeAuftrag } from './haus/auftraege';
-import { AREAS, BED, EYE_GEMS, ROOM_AREA, openJobs, puzzleCoins, stepsOf } from './haus/herrichten';
+import { AREAS, BED, EYE_GEMS, ROOM_AREA, START, STIL_GEMS, openJobs, puzzleCoins, serieNach, stepsOf, wispsFor } from './haus/herrichten';
+import { KAPITEL_KRISTALLE, kapitelFertig } from './haus/kapitel';
 
 const makeHotelState = (id) => ({
   unlocked:       id === 'nachtruh',
@@ -45,6 +46,12 @@ const makeHaus = () => ({
   renov: {},     // area → finished steps (game/haus/herrichten.js)
   booster: { mopp: 2, besen: 2 },
   auftraege: [], auftragNr: 0,
+  serie: 0,      // winning streak in the puzzles, 0 to 3
+  kapitel: 0,    // chapter of the story (game/haus/kapitel.js)
+  sonne: {},     // rooms taken over in the human hotel
+  stil: {},      // step → chosen colours, 'b' or 'c'
+  edel: {},      // fine colours already paid for
+  helferAb: 0,   // when the next free helper may be picked up
 });
 
 const initialState = () => {
@@ -67,7 +74,7 @@ const initialState = () => {
     haus:         makeHaus(),
     /** live event progress of the current run (see game/events.js) */
     event:        { key: null, points: 0, claimed: [], seen: null, trophies: 0 },
-    settings:     { quality: Platform.OS === 'web' ? 'ultra' : 'medium' },
+    settings:     { quality: Platform.OS === 'web' ? 'ultra' : 'medium', ton: true, musik: true, wackeln: true },
   };
 };
 
@@ -176,16 +183,17 @@ const useHotel = create(persist((set, get) => {
     hausPatch(patch) {
       set(s => ({ haus: { ...s.haus, ...(typeof patch === 'function' ? patch(s.haus) : patch) } }));
     },
-    /** Matching guests needs a choice, so the dollhouse starts with two open rooms. */
+    /** The storm has left one room; the second opens with the first puzzle. */
     hausStart() {
       if (get().haus.ready) return;
-      patchHotel('nachtruh', h => ({ rooms: h.rooms.map((l, i) => (i < 2 ? Math.max(1, l) : l)) }));
-      get().hausPatch({ ready: true });
+      patchHotel('nachtruh', h => ({ rooms: h.rooms.map((l, i) => (i < 1 ? Math.max(1, l) : l)) }));
+      get().hausPatch(h => ({ ready: true, renov: { ...START, ...h.renov } }));
     },
     /** Every time the dollhouse opens: fill the request board, furnish rooms bought before there were puzzles. */
     hausOpen() {
       const renov = { ...get().haus.renov };
-      get().hotels.nachtruh.rooms.forEach((l, i) => { if (i > 1 && l > 0) renov[ROOM_AREA[i]] = Math.max(BED, stepsOf(renov, ROOM_AREA[i])); });
+      for (const [a, n] of Object.entries(START)) renov[a] = Math.max(n, stepsOf(renov, a));
+      get().hotels.nachtruh.rooms.forEach((l, i) => { if (i > 0 && l > 0) renov[ROOM_AREA[i]] = Math.max(BED, stepsOf(renov, ROOM_AREA[i])); });
       get().hausPatch({ renov });
       if (get().haus.auftraege.length < 3) {
         const about = { stats: get().stats, nr: 0, bar: get().hotels.nachtruh.barLevel > 0 };
@@ -204,15 +212,16 @@ const useHotel = create(persist((set, get) => {
       get().stat('renov');
       return job;
     },
-    /** A puzzle is over; only a win brings a wisp, coins and the next level. */
-    raetselEnde({ won, movesLeft = 0, count = {}, used = 0 }) {
+    /** A puzzle is over; only a win brings coins, and an ordinary one a wisp and the next level. */
+    raetselEnde({ won, movesLeft = 0, count = {}, used = 0, tried = true, sonder = false }) {
       const stats = { ...get().stats };
       for (const [art, n] of Object.entries(count)) stats[`st_${art}`] = (stats[`st_${art}`] ?? 0) + n;
       stats.sonder = (stats.sonder ?? 0) + used;
       if (won) stats.raetsel = (stats.raetsel ?? 0) + 1;
       set({ stats });
+      if (tried && !sonder) get().hausPatch(h => ({ serie: serieNach(h.serie, won) }));
       if (!won) return 0;
-      get().hausPatch(h => ({ level: h.level + 1, licht: h.licht + 1 }));
+      if (!sonder) get().hausPatch(h => ({ level: h.level + 1, licht: h.licht + wispsFor(h.level) }));
       return get().earn(puzzleCoins(get().estimatedIncomePerSecond('nachtruh'), movesLeft), 'nachtruh');
     },
     useBooster(kind) {
@@ -224,6 +233,36 @@ const useHotel = create(persist((set, get) => {
       if (get().gems < n) return false;
       set(s => ({ gems: s.gems - n }));
       return true;
+    },
+    /** Colours of a finished step; the fine ones cost crystals once. */
+    setStil(key, id) {
+      const { stil, edel } = get().haus;
+      if (id === 'c' && !edel[key] && !get().spendGems(STIL_GEMS)) return false;
+      get().hausPatch({ stil: { ...stil, [key]: id }, edel: id === 'c' ? { ...edel, [key]: true } : edel });
+      return true;
+    },
+    nimmZimmer(id) {
+      get().hausPatch(h => ({ sonne: { ...h.sonne, [id]: true } }));
+      get().addGems(3);
+    },
+    /** Turn the page when every goal of the chapter is met. */
+    kapitelWeiter() {
+      if (!kapitelFertig(get().haus)) return false;
+      get().hausPatch(h => ({ kapitel: h.kapitel + 1 }));
+      get().addGems(KAPITEL_KRISTALLE);
+      return true;
+    },
+    addBooster(n, kinds = ['mopp', 'besen']) {
+      get().hausPatch(h => ({ booster: { ...h.booster, ...Object.fromEntries(kinds.map(k => [k, (h.booster[k] ?? 0) + n])) } }));
+    },
+    /** Things from the shop with real prices; for now test purchases without money (game/haus/laden.js). */
+    kaufe(ware) {
+      get().addGems(ware.gems ?? 0);
+      if (ware.booster) get().addBooster(ware.booster, ['mopp', 'besen', 'trank'].filter(k => k in get().haus.booster));
+      get().hausPatch(h => ({ gekauft: { ...h.gekauft, [ware.id]: (h.gekauft?.[ware.id] ?? 0) + 1 } }));
+    },
+    setSetting(key, value) {
+      set(s => ({ settings: { ...s.settings, [key]: value } }));
     },
     auftragPatch(uid, patch) {
       get().hausPatch(h => ({ auftraege: h.auftraege.map(a => (a.uid === uid ? { ...a, ...patch } : a)) }));
