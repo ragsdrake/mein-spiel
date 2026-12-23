@@ -15,9 +15,9 @@ const server = http.createServer((q, r) => {
   const errors = []; p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
   const t0 = Date.now(); await p.goto(`http://localhost:${server.address().port}/`);
   const f = p.frameLocator('iframe'); const shot = n => p.screenshot({ path: path.join(out, `${mode ? 'ohne' : 'mit'}-${n}.png`) });
-  await f.getByText('Ohne Film spielen').waitFor(); const start = Date.now() - t0; await f.getByText('Ohne Film spielen').tap(); await f.getByText('Zieh den müden Gast').waitFor(); await p.waitForTimeout(500);
-  const s = Math.max(390 / 1080, Math.min(.39, (780 - 64) / 1900)), px = (x, y) => [(390 - 1080 * s) / 2 + x * s, 716 - 1920 * s + y * s];
-  const cdp = await p.context().newCDPSession(p); const a = px(146, 1806), z = px(272, 1230);
+  await f.getByText('Ohne Film spielen').waitFor(); const start = Date.now() - t0; await f.getByText('Ohne Film spielen').tap(); await f.getByText('Zeig mir, wie es geht').tap(); await f.getByText('Zieh den müden Gast').waitFor(); await p.waitForTimeout(500);
+  const s = Math.max(390 / 1080, Math.min(390 / 960, (780 - 64) / 1650)), px = (x, y) => [(390 - 1080 * s) / 2 + x * s, 716 - 2224 * s + y * s];
+  const cdp = await p.context().newCDPSession(p); const a = px(146, 2110), z = px(272, 1534);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a[0], y: a[1] }] });
   for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a[0] + (z[0] - a[0]) * i / 8, y: a[1] + (z[1] - a[1]) * i / 8 }] }); await p.waitForTimeout(20); }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(500); const gezogen = await f.getByText('Perfekt').count() > 0; await shot('0-gezogen');

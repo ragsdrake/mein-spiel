@@ -1,7 +1,7 @@
 /** Sheet "Herrichten": spend wisps to rebuild the house piece by piece, and change its colours. */
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SCHRITTE, STILE } from './bilder';
 import { STEINE } from '../../assets/haus/raetsel';
 import { AREAS, BED, EYE_GEMS, STEPS, TOTAL_STEPS, doneSteps, openJobs, stepsOf } from '../../game/haus/herrichten';
@@ -9,6 +9,7 @@ import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
 import Txt from '../hud/Txt';
+import { stile } from './thema';
 
 const effectOf = ({ area, step }) => {
   const { room } = AREAS[area];
@@ -84,21 +85,21 @@ export default function Herrichten() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = stile(T => ({
   flex: { flex: 1, gap: 3 },
   center: { textAlign: 'center', padding: 14 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 },
   wisp: { width: 46, height: 46 },
   bar: { height: 10, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: '#33d6b4' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#4d358c', borderRadius: 16, padding: 8 },
-  preview: { width: 72, height: 72, borderRadius: 12, borderWidth: 2, borderColor: '#8a66d8' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: T.karte, borderRadius: 16, padding: 8 },
+  preview: { width: 72, height: 72, borderRadius: 12, borderWidth: 2, borderColor: T.rand },
   buy: { minWidth: 92, minHeight: 50, justifyContent: 'center' },
   cost: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   mini: { width: 22, height: 22 },
   puzzle: { minHeight: 52, justifyContent: 'center' },
   stile: { gap: 8 },
-  stil: { width: 124, alignItems: 'center', gap: 3, backgroundColor: '#4d358c', borderRadius: 14, padding: 8 },
+  stil: { width: 124, alignItems: 'center', gap: 3, backgroundColor: T.karte, borderRadius: 14, padding: 8 },
   farben: { flexDirection: 'row', gap: 4 },
   farbe: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#fff' },
-});
+}));

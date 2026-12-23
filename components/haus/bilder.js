@@ -21,12 +21,12 @@ const HAEUSER = {
   nachtruh: {
     HOUSE: haus.HOUSE, SCHRITTE: hausSchritte, STILE: hausStile, TRUEMMER: hausTruemmer,
     // where the wisp lands for the four steps that belong to the whole house
-    FLUGZIEL: [[690, 300], [540, 1090], [380, 380], [560, 1800]],
+    FLUGZIEL: [[690, 300], [540, 1240], [380, 380], [560, 2104]],
     PERSONAL: { reception: ['knochenbert', 'Knochenbert'], cleaner: ['modrine', 'Modrine'], bar: ['kathi', 'Kathi'], traurig: 'gespenst-muede' },
   },
   dracula: {
     HOUSE: burg.HOUSE, SCHRITTE: burgSchritte, STILE: burgStile, TRUEMMER: burgTruemmer,
-    FLUGZIEL: [[540, 250], [540, 1070], [250, 320], [380, 1800]],
+    FLUGZIEL: [[540, 250], [540, 1220], [250, 320], [380, 2104]],
     PERSONAL: { reception: ['igor', 'Igor'], cleaner: ['schrubbel', 'Schrubbel'], bar: ['vlad', 'Vlad'], traurig: 'fledermaus-muede' },
   },
 };

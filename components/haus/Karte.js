@@ -8,7 +8,6 @@ import Animated, {
   Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { FIGURES, FILM } from './bilder';
-import { IMG } from '../../game/haus/data';
 import { TOTAL_STEPS, doneSteps } from '../../game/haus/herrichten';
 import { BRIEF_AB } from '../../game/haus/haeuser';
 import { ANGST, SONNE, SONNE_BONUS, genommen, naechstes } from '../../game/haus/sonnenhotel';
@@ -23,6 +22,8 @@ import Txt from '../hud/Txt';
 import { Konfetti } from '../raetsel/Effekte';
 import { Blitz } from './Wetter';
 
+/** The pictures of the human hotel, one storey lower than ours. */
+const IMG = { w: 1080, h: 1920 };
 const zu = () => useUi.setState({ buehne: null });
 
 function Kopf({ titel, sub, safe, back = zu }) {

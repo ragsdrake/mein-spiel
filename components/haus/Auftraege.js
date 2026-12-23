@@ -1,7 +1,7 @@
 /** Request board of the dollhouse, and the banner while a special request runs. */
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import Animated, { FadeInUp, FadeOut } from 'react-native-reanimated';
 import { FIGURES } from './bilder';
 import { STEINE } from '../../assets/haus/raetsel';
@@ -11,6 +11,7 @@ import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
 import Txt from '../hud/Txt';
+import { stile } from './thema';
 
 function Reward({ a }) {
   return (
@@ -66,9 +67,9 @@ export function MissionBanner({ top }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = stile(T => ({
   flex: { flex: 1, gap: 3 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#4d358c', borderRadius: 16, padding: 8, borderWidth: 2, borderColor: 'transparent' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: T.karte, borderRadius: 16, padding: 8, borderWidth: 2, borderColor: 'transparent' },
   done: { borderColor: '#6dff9e' },
   face: { width: 58, height: 72 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -77,7 +78,7 @@ const styles = StyleSheet.create({
   reward: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   mini: { width: 21, height: 21 },
   btn: { minWidth: 76, minHeight: 46, justifyContent: 'center' },
-  banner: { position: 'absolute', left: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(42, 24, 84, 0.95)', borderRadius: 16, borderWidth: 2, borderColor: '#ffc94a', paddingHorizontal: 12, paddingVertical: 8 },
+  banner: { position: 'absolute', left: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: T.zeile, borderRadius: 16, borderWidth: 2, borderColor: '#ffc94a', paddingHorizontal: 12, paddingVertical: 8 },
   hurry: { backgroundColor: 'rgba(150, 26, 56, 0.96)' },
   x: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
-});
+}));

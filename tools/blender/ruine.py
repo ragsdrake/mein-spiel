@@ -81,7 +81,7 @@ def truemmer(H):
         many('Deckenrest', [((0.07, 0.10, U(0.18, 0.5)), (m + s * w * k, -0.5, z + h - 0.14), U(-0.25, 0.25)) for k in (-0.10, 0.02, 0.10, 0.17)], alt, 0.01)
     for f in H.get('FAHNEN', [(-0.4, 3.0, 0.55, 0.8, (0.33, 0.10, 0.12)), (1.9, 7.9, 0.6, 0.9, (0.30, 0.09, 0.16)), (1.35, 5.5, 0.5, 0.7, (0.14, 0.25, 0.14))]): fahne(*f)
     # verriegelte Tueren: gekreuzte Bretter
-    for dx, dz in H['TUEREN'][:1] + H['TUEREN'][2:] if 'HEIL' in H else ((0.46, 3.40), (-0.02, 5.88), (1.16, 5.88), (0.30, 8.36), (1.58, 8.36), (1.24, 0.62)):
+    for dx, dz in H['TUEREN'][:1] + H['TUEREN'][2:] if 'HEIL' in H else ((0.46, 3.40), (-0.02, 5.88), (1.16, 5.88), (0.30, 10.84), (1.58, 10.84), (1.24, 0.62), (-0.98, 8.36), (0.16, 8.36)):
         for s in (-1, 1): brett(dx, BACK - 0.24 - 0.03 * s, dz + 0.72, 1.12, s * 0.55, 0.15)
         for s in (-1, 1): nagel(dx + s * 0.42, BACK - 0.31, dz + 0.72 + s * 0.26); nagel(dx + s * 0.42, BACK - 0.31, dz + 0.72 - s * 0.26)
     if 'DACHSCHADEN' in H:
@@ -97,12 +97,12 @@ def truemmer(H):
     def dachloch(x, z, w, h, y, kipp=0.0, n=11):
         p = [(w / 2 * cos(a) * q, h / 2 * sin(a) * q) for a, q in ((2 * pi * i / n, U(0.72, 1.15)) for i in range(n))]
         shape('Dachloch', p, 0.05, (x, y, z), loch, (kipp, 0, 0), bevel=0); many('Sparren', [((0.07, 0.05, h * 1.05), (x + w * k, y - 0.05 + kipp * 0, z), 0.12) for k in (-0.25, 0.05, 0.33)] + [((w * 1.05, 0.04, 0.05), (x, y - 0.08, z + h * k), 0.06) for k in (-0.2, 0.18)], alt, 0.01)
-    dachloch(2.02, 12.05, 0.95, 0.95, -1.42, -0.5); dachloch(2.85, 12.75, 0.42, 0.50, -1.05, -0.5); dachloch(2.62, 13.35, 0.30, 0.36, -0.62, -0.5)
-    for x, z, l, a in ((-1.9, 11.35, 2.3, 0.10), (-0.75, 11.75, 1.9, -0.16), (-1.45, 12.30, 1.5, 0.22)): brett(x, FRONT - 0.30, z, l, a, 0.20, 0.06); nagel(x - l * 0.42 * cos(a), FRONT - 0.34, z + l * 0.42 * sin(a)); nagel(x + l * 0.42 * cos(a), FRONT - 0.34, z - l * 0.42 * sin(a))
+    dachloch(2.02, 14.53, 0.95, 0.95, -1.42, -0.5); dachloch(2.85, 15.23, 0.42, 0.50, -1.05, -0.5); dachloch(2.62, 15.83, 0.30, 0.36, -0.62, -0.5)
+    for x, z, l, a in ((-1.9, 13.83, 2.3, 0.10), (-0.75, 14.23, 1.9, -0.16), (-1.45, 14.78, 1.5, 0.22)): brett(x, FRONT - 0.30, z, l, a, 0.20, 0.06); nagel(x - l * 0.42 * cos(a), FRONT - 0.34, z + l * 0.42 * sin(a)); nagel(x + l * 0.42 * cos(a), FRONT - 0.34, z - l * 0.42 * sin(a))
     ziegel = H['tint']('ziegelbruch', (0.21, 0.09, 0.22), scale=3, rough=0.8, amt=0.35)
-    many('Ziegelbruch', [((U(0.16, 0.30), 0.2, 0.05), (U(1.1, 3.5), -1.18, 11.23 + 0.03 * i % 0.12), U(-0.6, 0.6)) for i in range(16)], ziegel, 0.012); many('Ziegelbruch', [((U(0.16, 0.30), 0.2, 0.05), (U(-3.6, 0.8), -1.1, 11.02 + U(0, 0.1)), U(-0.6, 0.6)) for i in range(18)], ziegel, 0.012)
+    many('Ziegelbruch', [((U(0.16, 0.30), 0.2, 0.05), (U(1.1, 3.5), -1.18, 13.71 + 0.03 * i % 0.12), U(-0.6, 0.6)) for i in range(16)], ziegel, 0.012); many('Ziegelbruch', [((U(0.16, 0.30), 0.2, 0.05), (U(-3.6, 0.8), -1.1, 13.50 + U(0, 0.1)), U(-0.6, 0.6)) for i in range(18)], ziegel, 0.012)
     # Fassade: Bretter ueber den Geschossen, ein Balken haengt
-    brett(-2.9, FRONT - 0.28, 3.25, 1.5, 0.22, 0.2, 0.07); brett(2.6, FRONT - 0.28, 5.72, 1.4, -0.18, 0.2, 0.07); brett(-1.3, FRONT - 0.28, 8.22, 1.7, 0.12, 0.2, 0.07)
+    brett(-2.9, FRONT - 0.28, 3.25, 1.5, 0.22, 0.2, 0.07); brett(2.6, FRONT - 0.28, 5.72, 1.4, -0.18, 0.2, 0.07); brett(-1.3, FRONT - 0.28, 8.22, 1.7, 0.12, 0.2, 0.07); brett(1.7, FRONT - 0.28, 10.70, 1.5, -0.14, 0.2, 0.07)
     # Vorgarten: Schutt, Abrissschild, Warnschranke
     haufen(-0.05, 0.02, 1.9, 0.62, 46, -2.55); haufen(2.45, 0.02, 1.8, 0.5, 34, -3.0); haufen(-3.75, 0.02, 0.8, 0.45, 18, -2.4)
     for x, y, l, a in ((0.4, -2.95, 1.7, 0.42), (-0.5, -2.9, 1.3, -0.62), (2.9, -3.35, 1.5, 0.5), (2.0, -3.3, 1.2, -0.75)): brett(x, y, 0.42, l, a, 0.16, 0.06)

@@ -13,6 +13,7 @@ Jedes Haus benutzt dieselben Bausteine (Gäste mit Wünschen, Rätsel, Herrichte
 ## Burg Dracula im Einzelnen
 
 - **Freischalten:** Kapitel 6 in Nachtruh, 3 Sterne, 40.000 Münzen, dann über die Karte. Zum Testen gibt es in den Einstellungen „Burg Dracula sofort öffnen“; dieser Knopf (`BurgVorschau` in `components/hud/BuildSheet.js`) muss vor der Veröffentlichung weg.
+- **Zimmer 7 und 8** (beide Häuser): Flüster-Bibliothek und Nebelbad in Nachtruh, Blutmond-Kammer und Nachtflügel-Suite in der Burg. Das Stockwerk baut `tools/blender/stock5.py`.
 - **Sonnenaufgang** (`MORGEN` in `game/haus/data.js`, `updateTag` in `sim.js`): Etwa alle zwei Minuten kräht der Hahn, dann sind 18 Sekunden Zeit, jeden Vorhang zuzuziehen. Dunkle Zimmer erholen schneller und bringen einen Bonus, Sonne bremst nur. Es geht nie etwas verloren. Ein geschulter Igor hilft mit. Bei offenen Karten und Menüs hält die Uhr an.
 - **Knoblauch** ist ein Rätsel-Hindernis, das wächst, wenn man es in Ruhe lässt.
 - Münzen und Kristalle gelten für alle Häuser, Irrlichter, Level, Kapitel und Einrichtung je Haus.

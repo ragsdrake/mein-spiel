@@ -2,7 +2,7 @@
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { STILE } from './bilder';
 import { AREAS, STIL_GEMS, STIL_IDS, STIL_NAMEN } from '../../game/haus/herrichten';
@@ -11,6 +11,7 @@ import { ton } from '../../game/ton';
 import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
 import Txt from '../hud/Txt';
+import { stile } from './thema';
 
 export default function StilWahl({ bottom }) {
   const key = useUi(s => s.stilwahl);
@@ -43,13 +44,13 @@ function Wahl({ step, bottom }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = stile(T => ({
   center: { textAlign: 'center' },
-  box: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#3a2570', borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 3, borderColor: '#8a66d8', padding: 14, gap: 12, alignItems: 'center', zIndex: 70 },
+  box: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: T.box, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 3, borderColor: T.rand, padding: 14, gap: 12, alignItems: 'center', zIndex: 70 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  wahl: { width: 104, alignItems: 'center', gap: 6, padding: 8, borderRadius: 18, backgroundColor: '#4d358c', borderWidth: 3, borderColor: 'transparent' },
+  wahl: { width: 104, alignItems: 'center', gap: 6, padding: 8, borderRadius: 18, backgroundColor: T.karte, borderWidth: 3, borderColor: 'transparent' },
   an: { borderColor: '#ffc94a' },
   farbe: { width: 58, height: 58, borderRadius: 29, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   preis: { position: 'absolute', right: -4, top: -8, flexDirection: 'row', gap: 3, alignItems: 'center', backgroundColor: '#8f4df0', borderRadius: 11, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 7 },
   btn: { minWidth: 230, minHeight: 54, justifyContent: 'center' },
-});
+}));

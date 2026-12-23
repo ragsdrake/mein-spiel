@@ -241,7 +241,7 @@ function boo(g, byPlayer) {
   const [x, y] = ROOMS[g.room].bed;
   g.paid = pay(g, base * comfortOf(s.haus.renov, g.room) * fit.pay * (1 + g.series * SERIES_STEP) * (byPlayer ? BOO.pay : 1), x, y - 200);
   addEnergy(fit.energy + (byPlayer ? BOO.energy : 0));
-  if (byPlayer) { learn('buh'); s.stat('buh'); }
+  if (byPlayer) { learn('ziehen'); learn('buh'); s.stat('buh'); }
   if (g.fit === 'perfekt') {
     s.stat('perfekt');
     const n = (s.haus.met[g.type] ?? 0) + 1;
@@ -274,7 +274,7 @@ function checkOut(g, hs) {
     g.path = [door, [...BAR.door, true], BAR.stools[free]];
   } else {
     g.state = 'weg';
-    g.path = [door, [...LOBBY.stairs, true], [LOBBY.stairs[0], 1860], GATE];
+    g.path = [door, [...LOBBY.stairs, true], [LOBBY.stairs[0], 2164], GATE];
     store().stat('guests');
   }
   touch();
@@ -439,7 +439,7 @@ export function unfallGeloest() {
   s.stat('unfall');
   const amount = s.earn(Math.max(60, s.estimatedIncomePerSecond(HAUS) * 25) + (u.beute ?? 0), HAUS);
   s.addGems(1);
-  const [x, y] = u.room != null ? ROOMS[u.room].bed : u.art === 'dieb' ? [u.x, u.y] : u.art === 'knoblauch' ? barMitte() : [540, 1100];
+  const [x, y] = u.room != null ? ROOMS[u.room].bed : u.art === 'dieb' ? [u.x, u.y] : u.art === 'knoblauch' ? barMitte() : [540, 1250];
   float(x, y - 150, amount, 'coin');
   float(x, y - 230, { rohr: 'Dicht!', dieb: 'Erwischt!', polter: 'Beruhigt!', licht: 'Es werde Licht!', schwarm: 'Alle wieder da!', knoblauch: 'Frische Luft!' }[u.art], 'perfekt');
   laut('sieg', { volume: 0.5, rate: 1.2 });
@@ -617,7 +617,7 @@ function updateGuest(g, dt, hs) {
         store().stat('guests');
         haus.stools[g.stool] = null;
         g.state = 'weg';
-        g.path = [BAR.door, [...LOBBY.stairs, true], [LOBBY.stairs[0], 1860], GATE];
+        g.path = [BAR.door, [...LOBBY.stairs, true], [LOBBY.stairs[0], 2164], GATE];
         touch();
       }
       break;
@@ -690,10 +690,11 @@ function hintNow(hs) {
     const room = g && ROOMS.findIndex((_, i) => roomFree(i) && matchOf(g.wishes, i, hs.rooms[i]) === 'perfekt');
     if (g && room >= 0) return wait('ziehen', 0.8, { guest: g.id, room });
   }
+  if (!L.buh && haus.occ.some(Boolean)) return wait('ruht', 0.3, {});
   const dirty = haus.dirty.findIndex((d, i) => d && haus.clean[i] <= 0);
   if (!L.putzen && dirty >= 0 && !hs.staff.cleaner) return wait('putzen', 1.2, { room: dirty });
   if (!L.bar && some('durst')) return wait('bar', 1.5, { guest: some('durst').id });
-  if (L.buh && L.putzen && !s.haus.level) return wait('raetsel', 0.6, {});
+  if (L.buh && L.putzen && !s.haus.level && !L.kenner) return wait('raetsel', 0.6, {});
   if (s.haus.licht > 0 && doneSteps(s.haus.renov) === START[ROOM_AREA[0]]) return wait('herrichten', 0.4, {});
   if (s.haus.level > 0 && !L.auftrag && s.haus.auftraege.some(a => auftragDone(a, s.stats))) return wait('auftrag', 1, {});
   if (!L.ausbau && L.putzen) {

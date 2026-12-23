@@ -6,11 +6,13 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppState, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HausScene from '../components/haus/HausScene';
 import { MissionBanner } from '../components/haus/Auftraege';
-import { BottomLine, PuzzleButton, TopLine } from '../components/haus/HausHud';
+import { Anleitung, Gastgeber, useAnleitung } from '../components/haus/Anleitung';
+import { BottomLine, FUSS, PuzzleButton, TopLine } from '../components/haus/HausHud';
+import { T, faerbe } from '../components/haus/thema';
 import Film from '../components/haus/Film';
 import { Karte, Uebernahme } from '../components/haus/Karte';
 import { KapitelEnde } from '../components/haus/Kapitel';
@@ -32,14 +34,13 @@ import useHotel from '../game/store';
 import { anpassen, musik, ton, wecken } from '../game/ton';
 import useUi from '../game/ui';
 
-const BAR = 64;
 klang.play = ton;   // the rules may make a noise
 
-/** The house fills the width; on short screens the sky is cut, never the garden. */
+/** The walls fill the width; the house is taller than the screen, stands on the garden and can be pushed down (HausScene). */
 function fit(w, h, below) {
   const free = h - below;
-  const s = Math.max(w / IMG.w, Math.min(w / 1000, free / (IMG.h - 20)));
-  return { s, left: (w - IMG.w * s) / 2, top: free - IMG.h * s };
+  const s = Math.max(w / IMG.w, Math.min(w / 960, free / 1650));
+  return { s, left: (w - IMG.w * s) / 2, top: Math.min(0, free - IMG.h * s), hoehe: free };
 }
 
 /** Mounted afresh for every house: the tables in game/haus/data.js change with it. */
@@ -48,7 +49,7 @@ function Game() {
   const safe = useSafeAreaInsets();
   const [album, setAlbum] = useState(false);
   const w = Math.min(win.width, win.height * 0.62);
-  const view = fit(w, win.height, BAR + safe.bottom);
+  const view = fit(w, win.height, FUSS + safe.bottom);
   const intro = useHotel(s => s.haus.intro);
   const buehne = useUi(s => s.buehne);
   const size = { width: w, height: win.height, safe };
@@ -57,18 +58,20 @@ function Game() {
     const sub = AppState.addEventListener('change', (st) => anpassen(st === 'active'));
     return () => { sub.remove(); musik(null); };
   }, []);
+  useAnleitung();
   const seen = useCallback(() => { useHotel.getState().hausPatch({ intro: true }); useUi.setState({ buehne: null }); }, []);
 
   return (
     <View style={styles.page}>
-      <View style={[styles.phone, { width: w }]} onTouchStart={wecken} onPointerDown={wecken}>
-        <HausScene {...view} />
-        <View style={[styles.top, { paddingTop: safe.top }]} pointerEvents="box-none"><TopLine /></View>
-        <View style={[styles.bottom, { paddingBottom: safe.bottom }]}><BottomLine openAlbum={() => setAlbum(true)} /></View>
-        <View style={[styles.puzzle, { bottom: BAR + safe.bottom + 14 }]} pointerEvents="box-none"><PuzzleButton /></View>
-        <MissionBanner top={safe.top + 104} />
-        <UnfallBanner top={safe.top + 104} />
-        <MorgenBanner top={safe.top + 48} />
+      <View style={[styles.phone, { width: w, backgroundColor: T.himmel }]} onTouchStart={wecken} onPointerDown={wecken}>
+        <HausScene {...view} oben={safe.top} />
+        <View style={styles.top} pointerEvents="box-none"><TopLine width={w} oben={safe.top} /></View>
+        <View style={styles.bottom} pointerEvents="box-none"><BottomLine openAlbum={() => setAlbum(true)} width={w} unten={safe.bottom} /></View>
+        <View style={[styles.puzzle, { bottom: FUSS + safe.bottom + 26 }]} pointerEvents="box-none"><PuzzleButton /></View>
+        <Gastgeber oben={safe.top} unten={FUSS + safe.bottom} />
+        <MissionBanner top={safe.top + 112} />
+        <UnfallBanner top={safe.top + 112} />
+        <MorgenBanner top={safe.top + 54} />
         <NightSummaryToast />
         <BuildSheet />
         <StilWahl bottom={safe.bottom} />
@@ -76,6 +79,7 @@ function Game() {
         {buehne === 'sonne' && <Uebernahme {...size} />}
         {buehne === 'rohr' && <RohrSpiel {...size} />}
         {buehne === 'kerzen' && <KerzenSpiel {...size} />}
+        <Anleitung {...size} />
         <Raetsel {...size} />
         {album && <Logbuch onClose={() => setAlbum(false)} {...size} />}
         <StoryPopup />
@@ -105,10 +109,11 @@ export default function HausScreen() {
   useEffect(() => {
     const undo = applyTempo(HAUS_TEMPO);
     useUi.setState({ dollhouse: true });
+    faerbe(true);
     // furniture decides how far a room can grow
     useHotel.setState({ roomCap: (i) => levelCap(useHotel.getState().haus.renov, i) });
     setTempo(true);
-    return () => { undo(); useUi.setState({ dollhouse: false, raetsel: false, buehne: null, stilwahl: null }); useHotel.setState({ roomCap: null }); };
+    return () => { undo(); faerbe(false); useUi.setState({ dollhouse: false, raetsel: false, buehne: null, stilwahl: null }); useHotel.setState({ roomCap: null }); };
   }, []);
   // first start of a house, and again after "Spielstand zurücksetzen"
   useEffect(() => {
@@ -125,8 +130,9 @@ export default function HausScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#120d26', alignItems: 'center' },
-  phone: { flex: 1, overflow: 'hidden', backgroundColor: '#1a2046' },
+  // 'clip' because a browser can still push the content of a 'hidden' box aside
+  phone: { flex: 1, overflow: Platform.OS === 'web' ? 'clip' : 'hidden' },
   top: { position: 'absolute', left: 0, right: 0, top: 0 },
   puzzle: { position: 'absolute', right: 10 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#2a1a54' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

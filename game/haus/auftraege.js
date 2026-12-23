@@ -31,7 +31,7 @@ const NACHTRUH = { HOTEL: [
   { from: 'koenigin-muede', icon: 'crown',        what: 'die Krone',        say: 'Unsere Krone! Eben war sie noch auf Unserem Kopf.' },
   { from: 'graf-muede',  icon: 'tooth',           what: 'das Gebiss',       say: 'Meim Gebimm ift weg. Bitte fuchen.' },
 ], PRUEFER: { from: 'graf-froh', typ: 'graf', say: 'Ich prüfe dieses Haus. Ich habe wenig Zeit und hohe Ansprüche.', seconds: 45 },
-  VERSTECKE: [[230, 1690], [470, 1500], [380, 330], [560, 400], [830, 330], [420, 1830], [860, 1830], [70, 1700], [700, 1460]],
+  VERSTECKE: [[230, 1994], [470, 1804], [380, 330], [560, 400], [830, 330], [420, 2134], [860, 2134], [70, 2004], [700, 1764]],
 };
 const DRACULA = {
   HOTEL: [
@@ -62,7 +62,7 @@ const DRACULA = {
     { from: 'igor',            icon: 'key-variant', what: 'den Gruftschlüssel',  say: 'Hundert Schlüssel. Und genau der fehlt.' },
   ],
   PRUEFER: { from: 'nosferatu-froh', typ: 'nosferatu', say: 'Hotel … prüfung. Ich … schaue nur. Bitte nicht hersehen.', seconds: 45 },
-  VERSTECKE: [[180, 1690], [570, 1500], [240, 330], [540, 390], [890, 340], [430, 1830], [860, 1830], [1030, 1800], [330, 1460], [890, 1600]],
+  VERSTECKE: [[180, 1994], [570, 1804], [240, 330], [540, 390], [890, 340], [430, 2134], [860, 2134], [1030, 2104], [330, 1764], [890, 1904]],
 };
 /** Always the open house, as in data.js. */
 export let { HOTEL, RAETSEL, SUCHE, PRUEFER, VERSTECKE } = NACHTRUH;

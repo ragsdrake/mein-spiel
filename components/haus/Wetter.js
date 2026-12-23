@@ -74,9 +74,9 @@ export const Wetter = memo(function Wetter({ s }) {
   return (
     <>
       <Regen {...box(0, 0, IMG.w, 470)} tile={640 * 0.7} />
-      <Regen {...box(0, 470, 76, 1740)} tile={640 * 0.7} />
-      <Regen {...box(1010, 470, IMG.w, 1740)} tile={640 * 0.7} />
-      <Regen {...box(0, 1740, IMG.w, IMG.h)} tile={640 * 0.7} />
+      <Regen {...box(0, 470, 76, 2044)} tile={640 * 0.7} />
+      <Regen {...box(1010, 470, IMG.w, 2044)} tile={640 * 0.7} />
+      <Regen {...box(0, 2044, IMG.w, IMG.h)} tile={640 * 0.7} />
       <Blitz n={n} strong={0.45} />
     </>
   );

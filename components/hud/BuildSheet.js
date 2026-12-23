@@ -130,8 +130,9 @@ function RoomsTab({ focus }) {
   const roomBonus = useHotel(s => s.bonus('rooms'));
   const unlockRoom = useHotel(s => s.unlockRoom);
   const upgradeRoom = useHotel(s => s.upgradeRoom);
+  const all = useUi(s => s.dollhouse) ? rooms.length : def.isoRooms ?? rooms.length;
   const pm = def.pm;
-  return rooms.map((lvl, i) => {
+  return rooms.slice(0, all).map((lvl, i) => {
     const locked = lvl === 0;
     const reachable = i === 0 || rooms[i - 1] > 0;
     let right;
@@ -419,7 +420,9 @@ function HausSchalter() {
             right={<GameButton grad={an ? 'green' : 'grey'} style={styles.buy} onPress={() => { setSetting(key, !an); if (key !== 'wackeln') anpassen(); }}><Txt size={16}>{an ? 'An' : 'Aus'}</Txt></GameButton>} />
         );
       })}
-      <Section title="Geschichte" />
+      <Section title="Hilfe und Geschichte" />
+      <Row icon="help-circle" iconColor={C.green} title="So geht das Spiel" subtitle="Das Wichtigste auf einer Seite"
+        right={<GameButton grad="green" style={styles.buy} onPress={() => { useUi.getState().closeSheet(); useUi.setState({ buehne: 'hilfe' }); }}><Txt size={15}>Zeigen</Txt></GameButton>} />
       <Row icon="movie-open" iconColor={C.gold} title="Film noch einmal ansehen" subtitle="Wie alles kaputtging"
         right={<GameButton grad="orange" style={styles.buy} onPress={film}><Txt size={15}>Ansehen</Txt></GameButton>} />
     </>
@@ -578,7 +581,7 @@ export default function BuildSheet() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Pressable style={styles.backdrop} onPress={closeSheet} />
-      <Animated.View entering={SlideInDown.duration(240)} exiting={SlideOutDown.duration(180)} style={styles.sheet}>
+      <Animated.View entering={SlideInDown.duration(240)} exiting={SlideOutDown.duration(180)} style={[styles.sheet, { borderColor: C.rand }]}>
         <LinearGradient colors={GRAD.panel} style={[StyleSheet.absoluteFill, styles.sheetBg]} />
         <View style={styles.header}>
           <View style={styles.headerIcon}><Icon name={meta.icon} size={24} color={C.gold} /></View>

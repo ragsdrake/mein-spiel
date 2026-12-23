@@ -16,6 +16,7 @@ export const C = {
   orange:    '#ff8a2e',
   white:     '#ffffff',
   muted:     '#b8c4f0',
+  rand:      '#0c0818',
 };
 
 /** Glossy two-stop gradients for buttons, keyed by purpose. */
@@ -31,6 +32,13 @@ export const GRAD = {
   panel:  ['#35478c', '#243168'],
   card:   ['#4257a6', '#34468a'],
 };
+
+const EIGEN = { muted: C.muted, rand: C.rand, panel: GRAD.panel, card: GRAD.card };
+/** Sheets and rows take the colours of the open house (components/haus/thema.js); null brings the blue ones back. */
+export function setFarben(f) {
+  const { muted, rand, panel, card } = f ?? EIGEN;
+  Object.assign(C, { muted, rand }); Object.assign(GRAD, { panel, card });
+}
 
 /** Chunky outlined game text, like the reference screenshot. */
 export const text = StyleSheet.create({

@@ -79,7 +79,7 @@ function Wisp({ job, s }) {
   }, [k, glow, job]);
   const wisp = useAnimatedStyle(() => ({
     opacity: glow.value > 0.05 ? 0 : 1,
-    transform: [{ translateX: 160 * s + (tx - 160 * s) * k.value - 32 }, { translateY: 1880 * s + (ty - 1880 * s) * k.value - 32 - Math.sin(k.value * Math.PI) * 40 }, { scale: 1 + 0.5 * k.value }],
+    transform: [{ translateX: 160 * s + (tx - 160 * s) * k.value - 32 }, { translateY: 2184 * s + (ty - 2184 * s) * k.value - 32 - Math.sin(k.value * Math.PI) * 40 }, { scale: 1 + 0.5 * k.value }],
   }));
   const ring = useAnimatedStyle(() => ({ opacity: glow.value ? 0.85 * (1 - glow.value) : 0, transform: [{ translateX: tx - 150 }, { translateY: ty - 150 }, { scale: 0.15 + glow.value }] }));
   return (
@@ -87,7 +87,7 @@ function Wisp({ job, s }) {
       <Animated.View pointerEvents="none" style={[styles.ring, ring]} />
       {(job.step === 0 || job.area === 'haus') && <Staub x={tx} y={ty} w={Math.min(520, x1 - x0) * s} h={Math.min(320, y1 - y0) * s} s={s} />}
       <Animated.View pointerEvents="none" style={[styles.wisp, wisp]}><Image source={STEINE.irrlicht} style={styles.img} /></Animated.View>
-      <Animated.View pointerEvents="none" entering={FadeIn.delay(FLY + 200)} exiting={FadeOut} style={[styles.word, { top: Math.min(1700 * s, y1 * s + 6), left: tx - 130 }]}>
+      <Animated.View pointerEvents="none" entering={FadeIn.delay(FLY + 200)} exiting={FadeOut} style={[styles.word, { top: Math.min(2004 * s, y1 * s + 6), left: tx - 130 }]}>
         <Txt size={22} color="#a8ffe9">{job.name}</Txt>
       </Animated.View>
     </>

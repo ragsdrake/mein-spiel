@@ -13,6 +13,7 @@ import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
 import Txt from '../hud/Txt';
 import { FONT } from '../hud/theme';
+import { stile } from './thema';
 
 export function KapitelZeile() {
   const haus = useHotel(s => s.haus);
@@ -72,12 +73,12 @@ export function KapitelEnde() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = stile(T => ({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  zeile: { backgroundColor: 'rgba(36, 24, 72, 0.88)', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 5, gap: 5, minHeight: 44, justifyContent: 'center' },
+  zeile: { backgroundColor: T.zeile, borderRadius: 16, borderWidth: 2, borderColor: T.rand, paddingHorizontal: 8, paddingVertical: 5, gap: 5, minHeight: 44, justifyContent: 'center' },
   kopf: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  nr: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#e0671c', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  nr: { width: 30, height: 30, borderRadius: 15, backgroundColor: T.nummer, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   punkte: { flexDirection: 'row', gap: 4 },
   punkt: { width: 9, height: 9, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.25)' },
   punktAn: { backgroundColor: '#6dff9e' },
@@ -87,4 +88,4 @@ const styles = StyleSheet.create({
   bild: { width: 132, height: 165 },
   lohn: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   btn: { minWidth: 210, minHeight: 54, justifyContent: 'center' },
-});
+}));

@@ -206,5 +206,7 @@ def populate(ROOMS):
     z = Z['spinnweben']; ghost((2.36, -0.06, z + 0.52), (0.12, 0.42, 0), 0.82, LILA, 'froh', 'hoch')
     z = Z['koenigsgruft']; ghost((-1.60, 0.08, z + 0.52), (0.05, -0.30, 0), 0.92, GELB, 'genuss', 'winken', 'krone')
     z = Z['turm']; ghost((2.52, -0.05, z + 0.60), (0, -0.12, 0.1), 0.82, ROSA, 'froh', 'vorn', 'schlaf')
+    z = Z['bibliothek']; ghost((-2.10, -0.10, z + 0.72), (0.10, -0.25, 0), 0.84, GRUEN, 'staunen', 'vorn')
+    z = Z['nebelbad']; ghost((2.10, -0.04, z + 0.62), (0, -0.10, 0.10), 0.86, LILA, 'genuss', 'hoch'); z = Z['turm']
     g = root('Lesebuch', (2.54, -0.52, z + 1.10), (0.5, 0, 0.1)); [box('Buch', (0.20, 0.03, 0.26), (sd * 0.10, 0, 0), M_('buchrot', (0.45, 0.06, 0.08), 0.6), (0, 0, sd * 0.28), 0.01, g) for sd in (-1, 1)]
-    ghost((-0.62, -0.50, 11.02), (0, 0, -0.45), 0.84, BLAU, 'froh', 'hoch', 'zylinder')
+    ghost((-0.62, -0.50, 13.50), (0, 0, -0.45), 0.84, BLAU, 'froh', 'hoch', 'zylinder')

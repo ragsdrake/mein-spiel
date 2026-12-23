@@ -171,7 +171,8 @@ def blanket(loc, size, m, parent=None):
 ROOMS = {'empfang':      (-3.40, 0.62, 0.62, 2.62), 'bar':     (0.78, 3.40, 0.62, 2.62),
          'gruft1':       (-3.40, -0.20, 3.40, 2.32), 'gruft2':  (-0.04, 3.40, 3.40, 2.32),
          'mondschein':   (-3.40, 0.55, 5.88, 2.32), 'spinnweben': (0.71, 3.40, 5.88, 2.32),
-         'koenigsgruft': (-3.40, 0.86, 8.36, 2.40), 'turm':    (1.16, 3.52, 8.36, 2.66)}
+         'bibliothek':   (-3.40, -0.50, 8.36, 2.32), 'nebelbad': (-0.34, 3.40, 8.36, 2.32),
+         'koenigsgruft': (-3.40, 0.86, 10.84, 2.40), 'turm':    (1.16, 3.52, 10.84, 2.66)}
 def room(name, wall, floor, hole=None):
     x0, x1, z0, h = ROOMS[name]; w = x1 - x0; xc = (x0 + x1) / 2
     if not hole: box('Rueckwand', (w + 0.1, 0.12, h + 0.1), (xc, BACK + 0.06, z0 + h / 2), wall, bevel=0)
@@ -202,16 +203,16 @@ def house():
     st, bm_, bv = stone(), beam(), beamv()
     # Aussenmauern, Geschossbalken, Pfosten zwischen den Raeumen
     for s in (-1, 1):
-        top = 10.80 if s < 0 else 8.2
+        top = 13.28 if s < 0 else 10.68
         box('Aussenmauer', (0.28, 2.1, top - 0.1), (s * 3.56, 0.02, top / 2), st, bevel=0)
         if not GREY:
             it = []; z = 0.1; r = 0
             while z < top - 0.1: h = 0.27; it.append(((0.33 + 0.07 * (r % 2), 0.22, h - 0.02), (s * 3.55, FRONT - 0.03, z + h / 2), R(-0.015, 0.015))); z += h; r += 1
             many('Ecksteine', it, st, 0.03)
-    for z, a, b in ((3.32, -3.62, 3.62), (5.80, -3.62, 3.62), (8.28, -3.62, 3.70), (10.86, -3.72, 1.00)):
+    for z, a, b in ((3.32, -3.62, 3.62), (5.80, -3.62, 3.62), (8.28, -3.62, 3.62), (10.76, -3.62, 3.70), (13.34, -3.72, 1.00)):
         box('Geschossbalken', (b - a + 0.12, 0.26, 0.20), ((a + b) / 2, FRONT - 0.03, z), bm_, (0, R(-0.004, 0.004), 0), 0.035); box('Geschossdecke', (b - a, 1.98, 0.14), ((a + b) / 2, 0.05, z - 0.01), bm_, bevel=0)
         if not GREY: many('Balkenkoepfe', [((0.15, 0.10, 0.15), (x, FRONT - 0.17, z - 0.01), 0) for x in np.arange(a + 0.3, b - 0.1, 0.62)], bv, 0.02)
-    for x, z, h in ((0.70, 0.62, 2.62), (-0.12, 3.40, 2.32), (0.63, 5.88, 2.32), (1.01, 8.36, 2.42)):
+    for x, z, h in ((0.70, 0.62, 2.62), (-0.12, 3.40, 2.32), (0.63, 5.88, 2.32), (-0.42, 8.36, 2.32), (1.01, 10.84, 2.42)):
         box('Pfosten', (0.20, 0.24, h), (x, FRONT - 0.01, z + h / 2), bv, bevel=0.03); box('Trennwand', (0.10, 1.9, h), (x, 0.02, z + h / 2), bv, bevel=0)
         for s in (-1, 1): shape('Strebe', [(0, 0), (0.34, 0.34), (0.24, 0.34), (0, 0.10)] if s > 0 else [(0, 0), (0, 0.10), (-0.24, 0.34), (-0.34, 0.34)], 0.10, (x + s * 0.09, FRONT - 0.06, z + h - 0.36), bv, bevel=0.012)
     box('Sockel', (7.5, 2.4, 0.56), (0, 0, 0.30), st, bevel=0.03)
@@ -220,7 +221,7 @@ def house():
 def roof():
     tile = tint('ziegel', (0.27, 0.085, 0.30), dark=0.5, scale=3, rough=0.55, amt=0.35); bv = beamv()
     # Giebel mit offenem Dachboden: Spuk-Orgel
-    L, Rr, zb, apex = -3.95, 1.22, 10.90, (-1.37, 13.62)
+    L, Rr, zb, apex = -3.95, 1.22, 13.38, (-1.37, 16.10)
     def slope(x0, z0, x1, z1):
         P, Q = V((x0, 0, z0)), V((x1, 0, z1)); d = Q - P; ang = -math.atan2(d.z, d.x); n = 11; it = []
         sag = lambda t: -0.20 * sin(pi * t)
@@ -451,13 +452,13 @@ def garden():
         m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = e
         g_ = nt.nodes.new('ShaderNodeNewGeometry'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = zlo; mr.inputs['From Max'].default_value = zhi; rp = nt.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].color = (*lo, 1); rp.color_ramp.elements[1].color = (*hi, 1)
         nt.links.new(g_.outputs['Position'], sx.inputs[0]); nt.links.new(sx.outputs[2], mr.inputs['Value']); nt.links.new(mr.outputs[0], rp.inputs[0]); nt.links.new(rp.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], o.inputs[0]); return m
-    box('Himmel', (60, 0.1, 60), (0, 22, 6), sky('himmel', -8, 13, (0.055, 0.20, 0.27), (0.022, 0.020, 0.10), 22, 1.0), bevel=0)
-    mo = sky('vollmond', 5, 14, (0.98, 0.28, 0.01), (1.0, 0.58, 0.07), 20, 1.05); rod('Vollmond', (0.4, 20, 13.6), (0.4, 20.05, 13.6), 4.0, 4.0, mo, seg=96); cr = glow('krater', (0.90, 0.58, 0.20), 0.62)
-    for dx, dz, r in ((-1.5, 1.6, 0.62), (1.2, 2.2, 0.42), (2.3, 0.4, 0.55), (-2.6, 0.2, 0.4), (0.3, 3.0, 0.3)): rod('Krater', (0.4 + dx, 19.9, 13.6 + dz), (0.4 + dx, 19.95, 13.6 + dz), r, r, cr, seg=40)
+    box('Himmel', (60, 0.1, 60), (0, 22, 6), sky('himmel', -8.6, 17.3, (0.055, 0.20, 0.27), (0.022, 0.020, 0.10), 22, 1.0), bevel=0)
+    mo = sky('vollmond', 9.1, 18.1, (0.98, 0.28, 0.01), (1.0, 0.58, 0.07), 20, 1.05); rod('Vollmond', (0.4, 20, 17.7), (0.4, 20.05, 17.7), 4.0, 4.0, mo, seg=96); cr = glow('krater', (0.90, 0.58, 0.20), 0.62)
+    for dx, dz, r in ((-1.5, 1.6, 0.62), (1.2, 2.2, 0.42), (2.3, 0.4, 0.55), (-2.6, 0.2, 0.4), (0.3, 3.0, 0.3)): rod('Krater', (0.4 + dx, 19.9, 17.7 + dz), (0.4 + dx, 19.95, 17.7 + dz), r, r, cr, seg=40)
     for k, (y, c, amp, base) in enumerate(((17, (0.030, 0.050, 0.14), 1.2, 1.2), (12, (0.020, 0.050, 0.09), 0.8, -0.4))):
         shape('Huegel', [(-22, -14), (22, -14)] + [(x, base + amp * sin(x * 0.35 + k * 2) + 0.35 * sin(x * 1.1 + k)) for x in np.linspace(22, -22, 60)], 0.1, (0, y, 0), glow(f'huegel{k}', c, 1.0), bevel=0)
     st_ = glow('himmelstern', (0.85, 0.88, 1.0), 0.9); rr = random.Random(2)
-    for _ in range(70): x_, z_, q_ = rr.uniform(-9, 9), rr.uniform(5, 19), rr.uniform(0.02, 0.055); shape('Himmelsstern', [(q_ * (1 if k % 2 == 0 else 0.35) * sin(k * pi / 4), q_ * (1 if k % 2 == 0 else 0.35) * cos(k * pi / 4)) for k in range(8)], 0.01, (x_, 21, z_), st_, bevel=0)
+    for _ in range(84): x_, z_, q_ = rr.uniform(-9, 9), rr.uniform(5, 23), rr.uniform(0.02, 0.055); shape('Himmelsstern', [(q_ * (1 if k % 2 == 0 else 0.35) * sin(k * pi / 4), q_ * (1 if k % 2 == 0 else 0.35) * cos(k * pi / 4)) for k in range(8)], 0.01, (x_, 21, z_), st_, bevel=0)
     cs = glow('schloss', (0.030, 0.045, 0.13), 1.0); wn = glow('schlossfenster', (1, 0.55, 0.15), 1.2)
     for x, w_, h_ in ((-6.4, 0.9, 3.2), (-5.7, 0.6, 4.4), (-7.1, 0.6, 3.6), (6.9, 0.8, 3.4), (7.6, 0.55, 4.6)): box('Schloss', (w_, 0.1, h_), (x, 16.5, 1.4 + h_ / 2), cs, bevel=0); shape('Schlossdach', [(-w_ * 0.7, 0), (w_ * 0.7, 0), (0, 1.2)], 0.1, (x, 16.45, 1.4 + h_), cs, bevel=0); box('Fenster', (0.13, 0.05, 0.24), (x, 16.4, 0.9 + h_), wn, bevel=0)
 
@@ -468,26 +469,32 @@ if A.hotel == 'burg':
 elif A.hotel:
     import sonnenhotel
     sonnenhotel.bauen(globals(), A.hotel == 'nacht')
+OBEN = A.hotel in (None, 'burg')  # diese Haeuser haben das fuenfte Stockwerk
 for bau in () if A.hotel else (house, reception, bar, gruft1, gruft2, mondschein, spinnweben, koenigsgruft, turm, garden):
     vorher = set(bpy.data.objects); bau()
     for o in set(bpy.data.objects) - vorher: o['bereich'] = bau.__name__
+if not A.hotel:
+    import stock5
+    stock5.bauen(globals(), ('bibliothek', 'nebelbad'))
 if not A.no_chars:
     from figuren import populate
     populate(ROOMS)
 cam = bpy.data.cameras.new('Kamera'); co = bpy.data.objects.new('Kamera', cam); col.objects.link(co); sc.camera = co
-DIST, VH, MID, CZ = 24.0, 15.7, 6.88, 8.8  # Abstand zur Schnittebene, sichtbare Hoehe, Bildmitte, Augenhoehe
+if OBEN and A.size == '1080x1920': A.size = '1080x2224'
+if OBEN and A.size == '540x960': A.size = '540x1112'
+DIST, VH, MID, CZ = (24.0, 15.7 * 2224 / 1920, 6.88 + 15.7 * 152 / 1920, 9.4) if OBEN else (24.0, 15.7, 6.88, 8.8)  # Abstand zur Schnittebene, sichtbare Hoehe, Bildmitte, Augenhoehe
 co.location = (0, FRONT - DIST, CZ); co.rotation_euler = (pi / 2, 0, 0); cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 36; cam.lens = 36 * DIST / VH; cam.shift_y = (MID - CZ) / VH; cam.clip_end = 200
 w = bpy.data.worlds.new('Welt'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']
 if GREY:
     bg.inputs[0].default_value = (0.62, 0.66, 0.75, 1); bg.inputs[1].default_value = 0.75; k = lamp((-7, -14, 17), 5200, (1, 0.96, 0.9), 5, 'AREA'); aim(k, (0, 0, 6))
 else:
     bg.inputs[0].default_value = (0.09, 0.11, 0.30, 1); bg.inputs[1].default_value = 0.55
-    k = lamp((-8, -13, 15), 1100, (0.62, 0.66, 1.0), 4, 'AREA'); aim(k, (0, 0, 6)); v = lamp((1, -11, 3.2), 260, (0.80, 0.72, 1.0), 4, 'AREA'); aim(v, (0, 0, 1.5)); r = lamp((10, 14, 17), 420, (0.55, 0.42, 1.0), 3, 'AREA'); aim(r, (0, 0, 9))
+    hoch = 2.4 if OBEN else 0; k = lamp((-8, -13, 15 + hoch), 1100 + 110 * hoch, (0.62, 0.66, 1.0), 4, 'AREA'); aim(k, (0, 0, 6 + hoch * 0.6)); v = lamp((1, -11, 3.2), 260, (0.80, 0.72, 1.0), 4, 'AREA'); aim(v, (0, 0, 1.5)); r = lamp((10, 14, 17 + hoch), 420, (0.55, 0.42, 1.0), 3, 'AREA'); aim(r, (0, 0, 9 + hoch))
 if A.hotel == 'tag':
     bg.inputs[0].default_value = (0.55, 0.75, 1.0, 1); bg.inputs[1].default_value = 0.42; k.data.energy = 1500; k.data.color = (1, 0.88, 0.68); v.data.energy = 330; v.data.color = (1, 0.96, 0.9)
 if A.ruine:
     import ruine
-    ruine.verfallen(globals()); k.data.energy = 2100; v.data.energy = 620; bg.inputs[1].default_value = 0.95
+    ruine.verfallen(globals()); k.data.energy = 2500; v.data.energy = 620; bg.inputs[1].default_value = 0.95
     if A.ruine == 'voll': ruine.truemmer(globals())
 render_setup(A.samples or (16 if GREY else 64)); sc.cycles.max_bounces = 4
 if not GREY: sc.view_settings.exposure = 0.30 if A.hotel == 'tag' else 0.62
@@ -496,5 +503,5 @@ if A.crop: r_ = sc.render; r_.use_border = r_.use_crop_to_border = True; r_.bord
 if A.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(A.save), compress=True)
 if A.gruppen:
     from schritte import nummern
-    nummern()
+    nummern(A.hotel == 'burg')
 sc.render.filepath = os.path.abspath(A.out); bpy.ops.render.render(write_still=True)

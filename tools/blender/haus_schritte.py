@@ -1,7 +1,7 @@
 """Schneidet aus dem fertigen leeren Haus die Teilbilder, die beim Herrichten nacheinander Farbe bringen.
 
-  python nachtruh.py final fertig.png --size 1080x1920 --no-chars
-  python nachtruh.py final nummern.png --size 2160x3840 --no-chars --gruppen
+  python nachtruh.py final fertig.png --size 1080x2224 --no-chars
+  python nachtruh.py final nummern.png --size 2160x4448 --no-chars --gruppen
   python haus_schritte.py fertig.png nummern.png ../../assets/haus/schritte
 Burg Dracula: beide Bilder mit --hotel burg, dann hier als viertes Wort 'burg' und Ziel ../../assets/burg/schritte
 """
@@ -9,15 +9,15 @@ import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 BURG = 'burg' in sys.argv[4:]
-BEREICHE = ['haus', 'empfang', 'bar', 'kerker', 'turmgemach', 'rot', 'loft', 'ahnen', 'suite'] if BURG else ['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft']
+BEREICHE = ['haus', 'empfang', 'bar', 'kerker', 'turmgemach', 'rot', 'loft', 'ahnen', 'suite', 'blutmond', 'nachtfluegel'] if BURG else ['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft', 'bibliothek', 'nebelbad']
 
 fertig, nummern, ziel = sys.argv[1:4]; os.makedirs(ziel, exist_ok=True)
 bild = Image.open(fertig).convert('RGB'); nr = np.asarray(Image.open(nummern).convert('RGB')).astype(int)
-a, s = np.rint(nr[..., 0] / 25).astype(int) - 1, np.rint(nr[..., 1] / 60).astype(int) - 1
+a, s = np.rint(nr[..., 0] / 22).astype(int) - 1, np.rint(nr[..., 1] / 60).astype(int) - 1
 zeilen = []
 # Vorschau fuer die Liste: quadratischer Ausschnitt (Mitte x, Mitte y, Kante) des fertigen Hauses
-VORSCHAU = {'haus-0': (690, 230, 460), 'haus-1': (120, 1090, 420), 'haus-2': (380, 330, 560), 'haus-3': (700, 1800, 420)}
-if BURG: VORSCHAU = {'haus-0': (590, 230, 460), 'haus-1': (120, 1090, 420), 'haus-2': (560, 260, 520), 'haus-3': (330, 1780, 420)}
+VORSCHAU = {'haus-0': (690, 230, 460), 'haus-1': (120, 1394, 420), 'haus-2': (380, 330, 560), 'haus-3': (700, 2104, 420)}
+if BURG: VORSCHAU = {'haus-0': (590, 230, 460), 'haus-1': (120, 1394, 420), 'haus-2': (560, 260, 520), 'haus-3': (330, 2084, 420)}
 vor = os.path.join(ziel, '..', 'vorschau'); os.makedirs(vor, exist_ok=True)
 def vorschau(name, box):
     x0, y0, x1, y1 = box; cx, cy, k = VORSCHAU.get(name, ((x0 + x1) / 2, (y0 + y1) / 2, min(max(150, x1 - x0, y1 - y0) * 1.15, 330)))

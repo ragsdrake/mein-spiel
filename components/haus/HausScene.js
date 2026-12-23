@@ -11,7 +11,7 @@ import { Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-nat
 import Animated, {
   FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
-import { HOUSE, PERSONAL } from './bilder';
+import { FLUGZIEL, HOUSE, PERSONAL, SCHRITTE } from './bilder';
 import { STAFF_HIRE_COST, attractionCost, barUpgradeCost } from '../../game/config';
 import { fmt } from '../../game/format';
 import { currentEvent } from '../../game/events';
@@ -26,15 +26,15 @@ import Txt from '../hud/Txt';
 import { FONT } from '../hud/theme';
 import { Behind, Guest, Walker } from './Figures';
 import { Farbe, Flug, Truemmer } from './Farbe';
-import HintLayer from './HintLayer';
+import HintHand from './HintHand';
 import { Room } from './Rooms';
 import Morgen from './Morgen';
-import { place, views } from './views';
+import { place, schirmY, sicht, views } from './views';
 import { Wetter } from './Wetter';
 import { UnfallImHaus, behebe, diebOrt } from './Zwischenfall';
 
 // browser tests (tools/haus/spieltest.js) look inside through this hook
-if (globalThis.location?.hash === '#test') globalThis.__haus = { haus, useHotel, useHaus, useUi, starteUnfall, SONNE, testStand };
+if (globalThis.location?.hash === '#test') globalThis.__haus = { haus, useHotel, useHaus, useUi, starteUnfall, SONNE, testStand, sicht };
 
 const buzz = (kind = 'Light') => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle[kind]).catch(() => {});
@@ -110,14 +110,29 @@ function Offer({ x, y, s, icon, cost }) {
   );
 }
 
-export default function HausScene({ s, left, top }) {
+/** How far above the picture one may pull it down: the edge stays behind the plank. */
+const LUFT = 48, RAND = 175;
+
+export default function HausScene({ s, left, top, hoehe, oben }) {
   const { guests, rooms, items, floats, drag: dragId, selected, villain, spook, cleaner, hint } = useHaus();
   const fresh = useUi(st => Boolean(st.fresh || st.stilwahl || st.sheet));   // no hints while a colour returns or a menu is open
   const hs = useHotel(st => st.hotels[HAUS]);
   const box = useRef(null);
   const origin = useRef({ x: 0, y: 0 });
   const scale = useRef(s);
-  useEffect(() => { scale.current = s; }, [s]);
+  // pushing the house: 0 shows the garden, `weit` the top of the roof
+  const weit = Math.max(0, LUFT + oben - top);
+  const roll = useRef({ v: 0, ziel: null, von: 0, finger: null, vorher: null });
+  const hoch = useSharedValue(0);
+  const rolle = useRef(() => {});
+  useEffect(() => {
+    scale.current = s;
+    rolle.current = (y) => { sicht.y = Math.max(0, Math.min(weit, y)); hoch.value = sicht.y; };
+    Object.assign(sicht, { s, left, top, hoehe, rolle: rolle.current });
+    rolle.current(sicht.y);
+  }, [s, left, top, hoehe, weit, hoch]);
+  useEffect(() => { sicht.y = 0; hoch.value = 0; }, [hoch]);
+  const rollStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hoch.value }] }));
 
   useEffect(() => {
     let raf, last = null;
@@ -125,6 +140,20 @@ export default function HausScene({ s, left, top }) {
       raf = requestAnimationFrame(frame);
       const dt = last == null ? 0.016 : Math.min(0.25, (ts - last) / 1000);
       last = ts;
+      const r = roll.current;
+      if (haus.drag?.moved && r.finger) {   // a guest held near the edge takes the house along
+        const [px, py] = r.finger, auf = RAND + oben - py, ab = py - (hoehe - 70);
+        if (auf > 0 || ab > 0) {
+          rolle.current(sicht.y + (auf > 0 ? Math.min(1, auf / 70) : -Math.min(1, ab / 70)) * 460 * dt);
+          drag((px - origin.current.x) / scale.current, (py - origin.current.y - sicht.y) / scale.current);
+        }
+      } else if (r.ziel != null) {
+        const d = r.ziel - sicht.y; rolle.current(sicht.y + d * Math.min(1, dt * 7));
+        if (Math.abs(d) < 1) r.ziel = null;
+      } else if (r.v) {
+        rolle.current(sicht.y + r.v * dt); r.v *= Math.exp(-4.5 * dt);
+        if (Math.abs(r.v) < 12) r.v = 0;
+      }
       const ui = useUi.getState();
       // the hotel waits during the film, a puzzle and every full screen
       if (ui.raetsel || ui.buehne || !useHotel.getState().haus.intro) return;
@@ -135,7 +164,7 @@ export default function HausScene({ s, left, top }) {
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); views.clear(); };
-  }, []);
+  }, [hoehe, oben]);
 
   // Browsers send a mouse click after every touch; it would close the card
   // that the same tap has just opened.
@@ -153,18 +182,21 @@ export default function HausScene({ s, left, top }) {
     const at = (e, g) => {
       const n = e.nativeEvent;
       const px = g && g.moveX ? g.moveX : n.pageX, py = g && g.moveY ? g.moveY : n.pageY;
-      return [(px - origin.current.x) / scale.current, (py - origin.current.y) / scale.current];
+      roll.current.finger = [px, py];
+      return [(px - origin.current.x) / scale.current, (py - origin.current.y - sicht.y) / scale.current];
     };
     const moved = (g) => Math.abs(g.dx) + Math.abs(g.dy) > 9;
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => { measure(); if (press(...at(e))) buzz(); },
-      onPanResponderMove: (e, g) => { if (haus.drag && (haus.drag.moved || moved(g))) drag(...at(e, g)); },
+      onPanResponderGrant: (e) => { measure(); Object.assign(roll.current, { v: 0, ziel: null, von: sicht.y }); if (press(...at(e))) buzz(); },
+      onPanResponderMove: (e, g) => {
+        if (haus.drag) { if (haus.drag.moved || moved(g)) drag(...at(e, g)); } else if (moved(g)) { roll.current.vorher = null; rolle.current(roll.current.von + g.dy); }
+      },
       onPanResponderRelease: (e, g) => {
         if (haus.drag?.moved) { if (drop(...at(e, g)) === 'ok') buzz('Medium'); return; }
-        if (moved(g)) { haus.drag = null; return; }
+        if (moved(g)) { haus.drag = null; roll.current.v = Math.max(-1800, Math.min(1800, g.vy * 1000)); return; }
         const res = tap(...at(e));
         if (res.done) buzz(res.done === 'spuk' ? 'Heavy' : 'Light');
         if (res.unfall) behebe(res.unfall);
@@ -193,10 +225,27 @@ export default function HausScene({ s, left, top }) {
   }, [spook, shake]);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }, { translateY: shake.value * 0.4 }] }));
 
+  // bring what matters into view: the job just done, a mishap, a hint, the windows at sunrise
+  const neu = useUi(st => st.fresh), unfall = useHaus(st => st.unfall?.room), morgens = useHaus(st => st.tag?.phase === 'warnung');
+  const stil = useUi(st => st.stilwahl);
+  const zeig = hint?.key !== 'ziehen' && (hint?.target?.room ?? null);
+  useEffect(() => {
+    const R = roll.current, hin = (y) => { R.vorher ??= sicht.y; R.ziel = Math.max(0, Math.min(weit, y)); };
+    const mitte = (y) => hin(hoehe * 0.42 - top - y * s);
+    const da = (y) => schirmY(y) > RAND + oben && schirmY(y) < hoehe - 60;
+    const r = unfall ?? (zeig === false ? null : zeig), zimmer = r == null ? null : (ROOMS[r].rect[1] + ROOMS[r].rect[3]) / 2;
+    if (neu) { const [, y0, , y1] = SCHRITTE[neu.key].box; mitte(neu.area === 'haus' ? FLUGZIEL[neu.step][1] : (y0 + y1) / 2); }
+    else if (stil) return;
+    else if (morgens) hin(oben + 118 - top - 474 * s);
+    else if (zimmer != null) { if (!da(zimmer)) mitte(zimmer); }
+    else if (R.vorher != null) { R.ziel = R.vorher; R.vorher = null; }   // and back to where the player was
+  }, [neu, stil, unfall, morgens, zeig, weit, hoehe, oben, top, s]);
+
   const held = guests.find(g => g.id === (dragId && haus.drag?.moved ? dragId : selected));
   return (
     <View ref={box} onLayout={measure} style={[styles.stage, { left, top, width: IMG.w * s, height: IMG.h * s }]} {...pan.panHandlers}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shakeStyle]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, rollStyle]}>
+      <Animated.View style={[StyleSheet.absoluteFill, shakeStyle]}>
         <Image source={HOUSE} style={{ width: IMG.w * s, height: IMG.h * s }} fadeDuration={0} />
         <Farbe s={s} />
         <Truemmer s={s} />
@@ -211,24 +260,25 @@ export default function HausScene({ s, left, top }) {
         {hs.barLevel === 0 && (
           <View style={[styles.closed, { left: BAR.rect[0] * s, top: BAR.rect[1] * s, width: (BAR.rect[2] - BAR.rect[0]) * s, height: (BAR.rect[3] - BAR.rect[1]) * s }]} />
         )}
-        {hs.barLevel === 0 && <Offer x={(BAR.rect[0] + BAR.rect[2]) / 2} y={1560} s={s} icon={HAUS === 'dracula' ? 'glass-wine' : 'glass-cocktail'} cost={barUpgradeCost(0, PM)} />}
+        {hs.barLevel === 0 && <Offer x={(BAR.rect[0] + BAR.rect[2]) / 2} y={1864} s={s} icon={HAUS === 'dracula' ? 'glass-wine' : 'glass-cocktail'} cost={barUpgradeCost(0, PM)} />}
         {hs.attractions.map((l, i) => l === 0 && hs.barLevel > 0 && <Offer key={i} x={ATTRACTIONS[i][0]} y={ATTRACTIONS[i][1]} s={s} icon="hammer" cost={attractionCost(i, 0, PM)} />)}
         {cleaner && <Walker id="modrine" figure={PERSONAL.cleaner[0]} s={s} zIndex={15} />}
         {guests.map(g => <Guest key={g.id} guest={g} s={s} scare={spook} picked={g.id === held?.id} />)}
         {villain && <Walker id="sonne" figure={villain.state === 'flieht' ? `${SCHURKE.figur}-angst` : SCHURKE.figur} s={s} zIndex={35} />}
         {villain?.line && (
-          <Animated.View entering={ZoomIn} style={[styles.speech, VILLAIN[0] < IMG.w / 2 ? { left: 90 * s, top: 1500 * s } : { right: 90 * s, top: 1500 * s }]}><Text style={styles.speechText}>{villain.line}</Text></Animated.View>
+          <Animated.View entering={ZoomIn} style={[styles.speech, VILLAIN[0] < IMG.w / 2 ? { left: 90 * s, top: 1804 * s } : { right: 90 * s, top: 1804 * s }]}><Text style={styles.speechText}>{villain.line}</Text></Animated.View>
         )}
         <Flug s={s} />
         {items.map(i => <Item key={i.id} item={i} s={s} />)}
         {floats.map(f => <Float key={f.id} f={f} s={s} />)}
-        {spook && (
-          <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(400)} style={styles.dark}>
-            <Animated.View entering={ZoomIn.springify().damping(6)} style={{ marginBottom: 760 * s }}><Txt size={76} color="#d9c4ff">BUUUH!</Txt></Animated.View>
-          </Animated.View>
-        )}
-        {hint && !fresh && <HintLayer hint={hint} s={s} left={left} />}
+        {hint && !fresh && <HintHand hint={hint} s={s} />}
       </Animated.View>
+      </Animated.View>
+      {spook && (
+        <Animated.View pointerEvents="none" entering={FadeIn.duration(120)} exiting={FadeOut.duration(400)} style={[styles.dark, { top: -top, height: hoehe }]}>
+          <Animated.View entering={ZoomIn.springify().damping(6)} style={{ marginBottom: hoehe * 0.2 }}><Txt size={76} color="#d9c4ff">BUUUH!</Txt></Animated.View>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -244,5 +294,5 @@ const styles = StyleSheet.create({
   closed: { position: 'absolute', backgroundColor: 'rgba(28, 20, 52, 0.5)', zIndex: 4 },
   speech: { position: 'absolute', maxWidth: 210, backgroundColor: '#fff', borderRadius: 14, borderWidth: 2, borderColor: '#ff8a2e', padding: 9, zIndex: 46 },
   speechText: { fontFamily: FONT, fontSize: 15, color: '#2a1f48' },
-  dark: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(60, 20, 120, 0.38)', alignItems: 'center', justifyContent: 'center', zIndex: 65 },
+  dark: { position: 'absolute', left: 0, right: 0, backgroundColor: 'rgba(60, 20, 120, 0.38)', alignItems: 'center', justifyContent: 'center', zIndex: 65 },
 });

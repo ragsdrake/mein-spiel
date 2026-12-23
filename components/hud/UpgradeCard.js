@@ -17,12 +17,18 @@ import { fmt } from '../../game/format';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import TraitTrack from '../haus/TraitTrack';
+import { stile } from '../haus/thema';
 import { FONT } from './theme';
 
 const PURPLE = '#5b3fd6';
 const PURPLE_DARK = '#3f2aa8';
 const GREEN = '#28c26a';
 const BLUE = '#2f7bf0';
+
+/** White in the 3D hotels, in the colours of the house in the dollhouses. */
+const HELL = { karte: '#ffffff', rand: '#d8d4e8', titel: PURPLE, text: '#6a6680', wert: '#3a3650', haupt: PURPLE, hauptD: PURPLE_DARK, schwach: '#eeeaf8', schwachText: PURPLE, aus: '#b8b4c8', ausD: '#9894a8', linie: '#dcd6f0', feld: '#f4f2fa' };
+const dunkle = (T) => ({ karte: T.box, rand: T.rand, titel: '#ffc94a', text: T.matt, wert: '#ffffff', haupt: '#23924a', hauptD: '#155f2f', schwach: T.karte, schwachText: T.schrift, aus: '#6a6480', ausD: '#4b465e', linie: T.rand, feld: T.karte });
+const useLook = () => (useUi(s => s.dollhouse) ? dunkel : hell);
 
 const MILESTONES = [2, 4, 6, 8, 10];
 const MILESTONE_ICON = {
@@ -87,6 +93,7 @@ function useStation(target) {
 }
 
 function Bar({ label, value, color, icon }) {
+  const styles = useLook();
   return (
     <View style={[styles.bar, { backgroundColor: color }]}>
       <Text style={styles.barLabel}>{label}</Text>
@@ -105,6 +112,7 @@ export default function UpgradeCard() {
 }
 
 function Card({ target }) {
+  const styles = useLook();
   const closeSheet = useUi(s => s.closeSheet);
   const openSheet = useUi(s => s.openSheet);
   const coins = useHotel(s => s.coins);
@@ -252,10 +260,10 @@ function Card({ target }) {
   );
 }
 
-const styles = StyleSheet.create({
+const make = (P) => ({
   card: {
-    backgroundColor: '#ffffff', borderRadius: 22, padding: 14, gap: 8,
-    borderWidth: 3, borderColor: '#d8d4e8',
+    backgroundColor: P.karte, borderRadius: 22, padding: 14, gap: 8,
+    borderWidth: 3, borderColor: P.rand,
   },
   close: {
     position: 'absolute', right: 10, top: 10, width: 34, height: 34, borderRadius: 17, zIndex: 2,
@@ -263,16 +271,16 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', gap: 12 },
   levelCol: { alignItems: 'center', gap: 2 },
-  levelLabel: { fontFamily: FONT, fontSize: 12, color: PURPLE },
-  levelPill: { backgroundColor: PURPLE_DARK, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 1 },
+  levelLabel: { fontFamily: FONT, fontSize: 12, color: P.titel },
+  levelPill: { backgroundColor: P.hauptD, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 1 },
   levelText: { fontFamily: FONT, fontSize: 20, color: '#fff' },
   iconBox: { width: 70, height: 70, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   headText: { flex: 1, paddingRight: 30, gap: 3 },
-  title: { fontFamily: FONT, fontSize: 24, color: PURPLE },
-  desc: { fontSize: 12, color: '#6a6680' },
+  title: { fontFamily: FONT, fontSize: 24, color: P.titel },
+  desc: { fontSize: 12, color: P.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  key: { fontFamily: FONT, fontSize: 13, color: PURPLE },
-  val: { fontFamily: FONT, fontSize: 14, color: '#3a3650' },
+  key: { fontFamily: FONT, fontSize: 13, color: P.titel },
+  val: { fontFamily: FONT, fontSize: 14, color: P.wert },
   bar: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6,
@@ -282,15 +290,15 @@ const styles = StyleSheet.create({
   barText: { fontFamily: FONT, fontSize: 16, color: '#fff' },
   buyRow: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
   multCol: { gap: 4 },
-  mult: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: '#eeeaf8' },
-  multOn: { backgroundColor: PURPLE },
-  multText: { fontFamily: FONT, fontSize: 13, color: PURPLE, textAlign: 'center' },
+  mult: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: P.schwach },
+  multOn: { backgroundColor: P.haupt },
+  multText: { fontFamily: FONT, fontSize: 13, color: P.schwachText, textAlign: 'center' },
   multTextOn: { color: '#fff' },
   buyBtn: {
-    backgroundColor: PURPLE, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 10, borderBottomWidth: 5, borderBottomColor: PURPLE_DARK,
+    backgroundColor: P.haupt, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    paddingVertical: 10, borderBottomWidth: 5, borderBottomColor: P.hauptD,
   },
-  buyOff: { backgroundColor: '#b8b4c8', borderBottomColor: '#9894a8' },
+  buyOff: { backgroundColor: P.aus, borderBottomColor: P.ausD },
   maxBtn: { backgroundColor: '#f0a020', borderBottomColor: '#c07a10' },
   capBtn: { backgroundColor: '#12958a', borderBottomColor: '#0c6b63' },
   capText: { fontFamily: FONT, fontSize: 14, color: '#d5fff8' },
@@ -299,25 +307,26 @@ const styles = StyleSheet.create({
   buyPriceText: { fontFamily: FONT, fontSize: 16, color: '#fff' },
   pressed: { transform: [{ scale: 0.97 }] },
   flex: { flex: 1 },
-  section: { fontFamily: FONT, fontSize: 14, color: PURPLE, marginTop: 4 },
+  section: { fontFamily: FONT, fontSize: 14, color: P.titel, marginTop: 4 },
   track: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
-  trackLine: { position: 'absolute', left: 30, right: 30, top: 38, height: 4, backgroundColor: '#dcd6f0' },
+  trackLine: { position: 'absolute', left: 30, right: 30, top: 38, height: 4, backgroundColor: P.linie },
   stone: { alignItems: 'center', gap: 2 },
-  stoneLv: { fontFamily: FONT, fontSize: 13, color: PURPLE },
+  stoneLv: { fontFamily: FONT, fontSize: 13, color: P.titel },
   stoneDot: {
-    width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: '#dcd6f0', backgroundColor: '#fff',
+    width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: P.linie, backgroundColor: P.feld,
     alignItems: 'center', justifyContent: 'center',
   },
   staffRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#f4f2fa', borderRadius: 14, padding: 8, marginTop: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: P.feld, borderRadius: 14, padding: 8, marginTop: 4,
   },
   staffIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  staffTitle: { fontFamily: FONT, fontSize: 14, color: PURPLE },
-  staffSub: { fontSize: 11, color: '#6a6680' },
+  staffTitle: { fontFamily: FONT, fontSize: 14, color: P.titel },
+  staffSub: { fontSize: 11, color: P.text },
   staffBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: PURPLE, borderRadius: 10,
-    paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 4, borderBottomColor: PURPLE_DARK,
+    flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: P.haupt, borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 4, borderBottomColor: P.hauptD,
   },
   staffBtnText: { fontFamily: FONT, fontSize: 14, color: '#fff' },
   staffMax: { fontFamily: FONT, fontSize: 16, color: '#f0a020' },
 });
+const hell = StyleSheet.create(make(HELL)), dunkel = stile((T) => make(dunkle(T)));

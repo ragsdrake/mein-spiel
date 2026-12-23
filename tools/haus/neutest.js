@@ -2,38 +2,27 @@
  * Prueft, was rund ums Haus neu ist: node tools/haus/neutest.js <bildordner> <film|unfall|sonne|rest> [breite x hoehe]
  * film: alle Szenen und das Ende. unfall: Rohr, Kerzen, Dieb, Poltergeist. sonne: Karte, Uebernahme, Finale. rest: Logbuch, Laden, Stil, Kapitel.
  */
-const { chromium } = require('playwright');
-const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.resolve(__dirname, '../../dist-haus');
+const path = require('path'), { GELERNT, anfangen, hand, server, start } = require('./helfer');
 const [out = '.', mode = 'film', size = '390x844'] = process.argv.slice(2);
 const [W, H] = size.split('x').map(Number);
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
-const server = http.createServer((q, r) => {
-  let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, 'index.html');
-  r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] ?? 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
-}).listen(0);
 const ok = {}, check = (k, v) => { ok[k] = v; };
 (async () => {
-  const br = await chromium.launch();
-  const c = await br.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  const p = await c.newPage(); p.setDefaultTimeout(9000); const errors = [];
-  p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
-  await p.goto(`http://localhost:${server.address().port}/#test`);
+  const srv = server(), { b: br, c, p, errors } = await start(W, H), hand1 = hand(p, W, H);
+  await p.goto(srv.url());
   let n = 0; const shot = (name) => p.screenshot({ path: path.join(out, `${mode}-${String(n++).padStart(2, '0')}-${name}.png`) });
   const set = (fn, arg) => p.evaluate(fn, arg), wait = (ms) => p.waitForTimeout(ms);
-  const w = Math.min(W, H * 0.62), s = Math.max(w / 1080, Math.min(w / 1000, (H - 64) / 1900)), px = (x, y) => [(W - w) / 2 + (w - 1080 * s) / 2 + x * s, H - 64 - 1920 * s + y * s];
   const haus = () => set(() => { const { useHotel, haus: h } = globalThis.__haus; const S = useHotel.getState(); return { ...S.haus, gems: S.gems, coins: S.coins, stats: S.stats, settings: S.settings, unfall: h.unfall && { ...h.unfall } }; });
   await p.getByText('Ohne Film spielen').waitFor(); await wait(700);
 
   if (mode === 'film') {
     await shot('titel'); await p.getByText('Geschichte starten').tap();
     const t0 = Date.now(); let k = 0;
-    for (const ms of [3000, 5200, 8800, 13500, 17500, 22500, 27200, 30800, 32600, 35500, 40500, 44500]) { await wait(Math.max(0, ms - (Date.now() - t0))); await shot('s' + (++k)); }
+    for (const ms of [3000, 8800, 13500, 17500, 22500, 27200, 30000, 33000, 38000, 43000, 48000, 53000]) { await wait(Math.max(0, ms - (Date.now() - t0))); await shot('s' + (++k)); }
     await p.getByText('Los geht').waitFor({ timeout: 12000 }); await wait(700); await shot('ende'); check('filmSekunden', Math.round((Date.now() - t0) / 1000));
-    await p.getByText('Los geht').tap(); await wait(2500); await shot('haus'); check('gesehen', (await haus()).intro);
+    await p.getByText('Los geht').tap(); await p.getByText('Willkommen, Direktion!').waitFor(); await wait(2500); await shot('haus'); check('gesehen', (await haus()).intro);
   } else {
-    await p.getByText('Ohne Film spielen').tap(); await wait(400);
-    await set(() => { const h = globalThis.__haus; h.haus.unfallTimer = 1e9; const S = h.useHotel; S.getState().hausPatch(x => ({ level: 6, licht: 9, kapitel: 0, learned: { ziehen: 1, buh: 1, putzen: 1, bar: 1, ausbau: 1, spuk: 1, raetsel: 1, auftrag: 1 }, renov: { ...x.renov, gruft2: 2, haus: 1, mondschein: 2, empfang: 1 }, met: { gespenst: 9, poltergeist: 4, banshee: 1 } })); S.setState(z => ({ gems: 50, coins: 900, hotels: { ...z.hotels, nachtruh: { ...z.hotels.nachtruh, rooms: [2, 1, 1, 0, 0, 0] } } })); });
+    await anfangen(p);
+    await set((learned) => { const h = globalThis.__haus; h.haus.unfallTimer = 1e9; const S = h.useHotel; S.getState().hausPatch(x => ({ level: 6, licht: 9, kapitel: 0, learned, renov: { ...x.renov, gruft2: 2, haus: 1, mondschein: 2, empfang: 1 }, met: { gespenst: 9, poltergeist: 4, banshee: 1 } })); S.setState(z => ({ gems: 50, coins: 900, hotels: { ...z.hotels, nachtruh: { ...z.hotels.nachtruh, rooms: [2, 1, 1, 0, 0, 0, 0, 0] } } })); }, GELERNT);
     await wait(1500);
   }
   const best = () => set(() => { const { b, moves, w: bw } = globalThis.__haus.raetsel; const m = moves(b).map(([i, j]) => ({ i, j, v: ((b.steine[i].kind || b.steine[j].kind) ? 3 : 0) + (b.ziele[b.steine[i].art] > 0) + Math.floor(i / bw) / 10 })); m.sort((x, y) => y.v - x.v); return { m: m[0], left: b.zuege, done: Object.values(b.ziele).every(z => z <= 0) }; });
@@ -65,7 +54,7 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
     for (let r = 0; r < 6 && await p.getByLabel('Kerze 1').count(); r++) for (let i = 1; i <= 9; i++) { const k = p.getByLabel(`Kerze ${i}`, { exact: true }); if (await k.count()) await k.tap({ timeout: 1200 }).catch(() => {}); if (r === 0 && i === 5) await shot('kerzen'); }
     await wait(1700); check('licht', !(await haus()).unfall);
     check('diebStart', await start('dieb')); await wait(1200); await shot('dieb');
-    for (let i = 0; i < 25; i++) { const u = (await haus()).unfall; if (!u) break; if (u.alpha > 0.6) { const [x, y] = px(u.x, u.y - 80); await p.touchscreen.tap(x, y); if (u.taps === 0) { await wait(120); await shot('dieb-tipp'); } } await wait(160); }
+    for (let i = 0; i < 25; i++) { const u = (await haus()).unfall; if (!u) break; if (u.alpha > 0.6) { await hand1.tippe(u.x, u.y - 80); if (u.taps === 0) { await wait(120); await shot('dieb-tipp'); } } await wait(160); }
     check('dieb', !(await haus()).unfall);
     check('polterStart', await start('polter')); await wait(1500); await shot('polter'); await p.getByText('Beruhigen').tap(); await siege('polterspiel');
     await p.getByText('Endlich Ruhe!').waitFor(); await wait(700); await shot('ruhe'); await p.getByText('Zum Hotel').tap(); await wait(600); h = await haus(); check('polter', !h.unfall && h.level === 6 && h.stats.unfall === 4);
@@ -76,7 +65,7 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
     await p.getByLabel(/auswählen/).tap(); await wait(600); await shot('wahl'); await p.getByLabel(/schicken/).first().tap(); await siege('uebernahme');
     await p.getByText('BUUUH!').waitFor(); await wait(500); await shot('gewonnen'); await p.getByText('Ansehen', { exact: true }).tap(); await wait(1100); await shot('flucht'); await wait(2600); await shot('spukt');
     let h = await haus(); check('genommen', Object.keys(h.sonne).length === 1 && h.level === 6);
-    await set(() => { const S = globalThis.__haus.useHotel.getState(); S.hausPatch(x => ({ renov: Object.fromEntries(['gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft', 'empfang', 'bar', 'haus'].map(a => [a, 4])) })); const ids = globalThis.__haus.SONNE.map(z => z.id); ids.slice(0, 7).forEach(i => S.nimmZimmer(i)); }); await wait(500); await shot('fast');
+    await set(() => { const S = globalThis.__haus.useHotel.getState(); S.hausPatch(x => ({ renov: Object.fromEntries(['gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft', 'bibliothek', 'nebelbad', 'empfang', 'bar', 'haus'].map(a => [a, 4])) })); const ids = globalThis.__haus.SONNE.map(z => z.id); ids.slice(0, 7).forEach(i => S.nimmZimmer(i)); }); await wait(500); await shot('fast');
     await p.getByLabel(/auswählen/).tap(); await wait(500); await p.getByLabel(/schicken/).nth(1).tap(); await siege('letztes'); await p.getByText('Ansehen', { exact: true }).tap(); await wait(4800); await shot('finale'); await p.getByText('Buuuh!').tap(); await wait(600); await shot('schauerschein');
     await p.getByLabel('Zurück ins Hotel').tap(); await wait(500); await shot('karte2'); await p.getByLabel('Zurück ins Hotel').tap(); await wait(1200); await shot('hausfertig'); h = await haus(); check('alle', Object.keys(h.sonne).length === 8);
   }
@@ -93,5 +82,5 @@ const ok = {}, check = (k, v) => { ok[k] = v; };
     await p.getByText('Ansehen', { exact: true }).tap(); await wait(1200); check('nochmal', await p.getByText('Überspringen').count() === 1); await p.getByText('Überspringen').tap(); await wait(700); check('klang', await set(() => globalThis.__haus.testStand())); await shot('haus');
   }
   console.log(JSON.stringify({ teil: mode, ...ok, fehler: [...new Set(errors)].slice(0, 5) }));
-  await br.close(); server.close();
+  await br.close(); srv.close();
 })().catch(e => { console.error('FEHLER', mode, JSON.stringify(ok), e.message.slice(0, 500)); process.exit(1); });

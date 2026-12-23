@@ -6,8 +6,8 @@ haus_schritte.py schneidet daraus die farbigen Teilbilder fuer das Spiel.
 import re
 from kit import *
 
-BEREICHE = ['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft']
-BURG = ['haus', 'empfang', 'bar', 'kerker', 'turmgemach', 'rot', 'loft', 'ahnen', 'suite']  # burg.py merkt sich den Schritt selbst
+BEREICHE = ['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft', 'bibliothek', 'nebelbad']
+BURG = ['haus', 'empfang', 'bar', 'kerker', 'turmgemach', 'rot', 'loft', 'ahnen', 'suite', 'blutmond', 'nachtfluegel']  # burg.py merkt sich den Schritt selbst
 WAND = set('Rueckwand Zwickel Flurwand Flurende Treppe Laeufer Seitenwand Dielen Decke Deckenbalken Leiste Taefelung Taefelleiste Tapete Mauerwerk Bogen Durchgang Tuerblatt Band Tuerring Schild Scheibe Sprossen Stern Mondscheibe Mond Fensterring Koenigssaeule Goldring Schleimfaden Tropfen'.split())
 LICHT = set('Kerze flame Kette LampeGlas LampeHut LampeOben LampeStab LampeUnten Reif Arm Leuchter Saeule PilzStiel Pilzlampe Nachttisch Kessel Tee Blase'.split())
 MOEBEL = {
@@ -29,16 +29,16 @@ def schritt(o):
     if n == 'Laeufer' and b == 'koenigsgruft': return raum, 3
     return raum, 0 if n in WAND else 2 if n in LICHT else 3
 
-def nummern():
-    ms = {}
+def nummern(burg=False):
+    ms = {}; namen = BURG if burg else BEREICHE
     for o in bpy.data.objects:
         if o.type == 'LIGHT': o.hide_render = True
         if o.type not in ('MESH', 'CURVE'): continue
-        b, s = schritt(o); k = ((BURG if 'schritt' in o else BEREICHE).index(b), s)
+        b, s = schritt(o); k = (namen.index(b), s)
         if k not in ms:
             m = ms[k] = bpy.data.materials.new(f'nr{k}'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
             e = nt.nodes.new('ShaderNodeEmission'); a = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], a.inputs[0])
-            e.inputs[0].default_value = ((k[0] + 1) * 25 / 255, (k[1] + 1) * 60 / 255, 0, 1)
+            e.inputs[0].default_value = ((k[0] + 1) * 22 / 255, (k[1] + 1) * 60 / 255, 0, 1)
         o.data.materials.clear(); o.data.materials.append(ms[k])
     sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
     cy = sc.cycles; cy.samples = 1; cy.use_denoising = False; cy.use_adaptive_sampling = False; cy.max_bounces = 0; cy.pixel_filter_type = 'BOX'; cy.filter_width = 0.01

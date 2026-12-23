@@ -111,7 +111,7 @@ for (; t < minutes * 60; t += DT) {
     o.sort((a, b) => a[0] - b[0]);
     if (o[0] && o[0][0] <= st.coins && o[0][2]()) { buys.push([t, o[0][1]]); if (!['Ausbau', 'Bar-Ausbau', 'Empfang', 'Schulung', 'Attraktion+'].includes(o[0][1])) first(o[0][1]); first('erster Kauf'); buyAt = t + 2; }
   }
-  if ([2, 5, 10, 20, 30, 60, 120, 240].some(m => Math.abs(t - m * 60) < DT / 2)) src[`${Math.round(t / 60)}m`] = `${Math.round(H().totalEarned)} verdient, fertig ${her.doneSteps(S().haus.renov)}/36, Zimmer ${H().rooms.join('/')}, Käufe ${buys.length}`;
+  if ([2, 5, 10, 20, 30, 60, 120, 240].some(m => Math.abs(t - m * 60) < DT / 2)) src[`${Math.round(t / 60)}m`] = `${Math.round(H().totalEarned)} verdient, fertig ${her.doneSteps(S().haus.renov)}/${her.TOTAL_STEPS}, Zimmer ${H().rooms.join('/')}, Käufe ${buys.length}`;
 }
 const mm = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const gaps = buys.map((b, i) => b[0] - (buys[i - 1]?.[0] ?? 0));

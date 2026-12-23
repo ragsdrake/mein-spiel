@@ -9,6 +9,7 @@ import { useHaus } from '../../game/haus/sim';
 import { STORIES } from '../../game/haus/stories';
 import GameButton from '../hud/GameButton';
 import Txt from '../hud/Txt';
+import { stile } from './thema';
 
 function Card({ children, button, onPress }) {
   return (
@@ -40,11 +41,11 @@ export function StoryPopup() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = stile(T => ({
   center: { textAlign: 'center' },
   back: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(18, 10, 40, 0.66)', alignItems: 'center', justifyContent: 'center', padding: 22, zIndex: 100 },
-  card: { width: '100%', maxWidth: 360, backgroundColor: '#3a2570', borderRadius: 26, borderWidth: 3, borderColor: '#8a66d8', padding: 20, alignItems: 'center', gap: 10 },
+  card: { width: '100%', maxWidth: 360, backgroundColor: T.box, borderRadius: 26, borderWidth: 3, borderColor: T.rand, padding: 20, alignItems: 'center', gap: 10 },
   big: { width: 128, height: 160, marginTop: -34 },
   btn: { marginTop: 6, minWidth: 180, minHeight: 50, justifyContent: 'center' },
   reward: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-});
+}));

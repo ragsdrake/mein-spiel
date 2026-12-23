@@ -59,6 +59,15 @@ function emptyPicture() {
   return empty;
 }
 
+/** Rooms this view can show: the dollhouse of Nachtruh has grown by a storey that has no isometric pictures. */
+const kurz = {};
+function sichtbar(id, hs) {
+  const n = getHotel(id).isoRooms;
+  if (!n || hs.rooms.length <= n) return hs;
+  if (kurz[id]?.von !== hs) kurz[id] = { von: hs, hs: { ...hs, rooms: hs.rooms.slice(0, n) } };
+  return kurz[id].hs;
+}
+
 function stations(hs) {
   const list = hs.rooms.map((_, i) => `room:${i}`);
   list.push('bar');
@@ -86,7 +95,7 @@ export default function IsoScene() {
 
   // frame the building on entering a hotel (wings are wider)
   useEffect(() => {
-    const n = getHotel(hotelId).rooms.length;
+    const n = getHotel(hotelId).isoRooms ?? getHotel(hotelId).rooms.length;
     // start close on the building; zoom-out and panning stop at the edges of
     // the diorama base, so the hotel always fills the screen
     const wide = n > 6;
@@ -125,7 +134,7 @@ export default function IsoScene() {
       step(dt);
 
       const store = useHotel.getState();
-      const hs = store.hotels[hotelId];
+      const hs = sichtbar(hotelId, store.hotels[hotelId]);
       const pm = theme.pm;
       const spots = attractionSpots(hs.rooms.length);
 
@@ -287,7 +296,7 @@ export default function IsoScene() {
     }
     // tap on a station's floor area
     const [gx, gz] = toGround(v, x, y);
-    const hs = useHotel.getState().active();
+    const hs = sichtbar(hotelId, useHotel.getState().active());
     for (let i = 0; i < hs.rooms.length; i++) {
       const room = ROOMS[i];
       const c = Math.cos(room.rot), s = Math.sin(room.rot);

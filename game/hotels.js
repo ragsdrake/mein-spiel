@@ -24,7 +24,8 @@ export const HOTELS = [
     currencyWord: 'Übernachtung',
     bed: 'coffin',
     bar: { name: 'Nebeltee-Bar', drink: 'Nebeltee', icon: 'glass-cocktail' },
-    rooms: ['Gruft 1', 'Gruft 2', 'Mondschein-Suite', 'Spinnweben-Zimmer', 'Turmkammer', 'Königsgruft'],
+    rooms: ['Gruft 1', 'Gruft 2', 'Mondschein-Suite', 'Spinnweben-Zimmer', 'Turmkammer', 'Königsgruft', 'Flüster-Bibliothek', 'Nebelbad'],
+    isoRooms: 6,   // the isometric view has walls and beds for these only
     guests: [
       { id: 'gespenst',    name: 'Kleines Gespenst', star: 0, mult: 1,   model: 'ghost', color: '#eef6ff', glow: '#9fd4ff' },
       { id: 'poltergeist', name: 'Poltergeist',      star: 1, mult: 1.6, model: 'ghost', color: '#d8ffe4', glow: '#6dff9e' },

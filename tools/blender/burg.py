@@ -23,6 +23,8 @@ def bauen(H, zu):
     for bau in (house, reception, bar, kerker, rot, ahnen, loft, turmgemach, suite, garden):
         VON[0] = vorher = set(bpy.data.objects); bau()
         for o in set(bpy.data.objects) - vorher: o['bereich'] = bau.__name__
+    import stock5
+    stock5.bauen({**H, **{k: g[k] for k in ('bhell', 'lack', 'samt', 'damast', 'fenster', 'leuchter', 'minibat', 'fledermaus', 'FENSTER', 'TUEREN', 'ZU')}}, ('blutmond', 'nachtfluegel'))
 
 # ================================================================ Material und Bauteile
 bstein = lambda: tint('burgstein', (0.155, 0.165, 0.235), scale=5, rough=0.85, bump=0.6)
@@ -94,7 +96,7 @@ def wasserspeier(x, y, z, s, k=1.0):
 def house():
     st, he, go = bstein(), bhell(), gold()
     for s in (-1, 1):
-        top = 11.0
+        top = 13.48
         box('Aussenmauer', (0.28, 2.1, top - 0.1), (s * 3.56, 0.02, top / 2), st, bevel=0)
         if not GREY:
             it = []; z = 0.1; r = 0
@@ -102,10 +104,10 @@ def house():
             many('Ecksteine', it, st, 0.04)
         # schmale Strebepfeiler
         shape('Strebepfeiler', [(0, 0), (s * 0.42, 0), (s * 0.34, 2.2), (s * 0.26, 2.3), (s * 0.20, 4.4), (0, 4.9)] if s > 0 else [(0, 0), (0, 4.9), (-0.20, 4.4), (-0.26, 2.3), (-0.34, 2.2), (-0.42, 0)], 0.7, (s * 3.70, FRONT + 0.25, 0.1), st, bevel=0.03)
-    for z in (3.53, 5.98, 8.40, 10.96):
+    for z in (3.53, 5.98, 8.40, 10.88, 13.44):
         box('Gesims', (7.36, 0.30, 0.17), (0, FRONT - 0.05, z), he, (0, 0, 0), 0.04); box('Geschossdecke', (7.2, 1.98, 0.14), (0, 0.05, z - 0.01), st, bevel=0)
         if not GREY: many('Zahnfries', [((0.14, 0.10, 0.11), (x, FRONT - 0.16, z - 0.12), 0) for x in np.arange(-3.5, 3.55, 0.28)], st, 0.018)
-    for x, z, h in ((-0.54, 0.62, 2.82), (-0.64, 3.64, 2.26), (0.86, 6.06, 2.26), (-1.10, 8.48, 2.40)):
+    for x, z, h in ((-0.54, 0.62, 2.82), (-0.64, 3.64, 2.26), (0.86, 6.06, 2.26), (0.02, 8.48, 2.32), (-1.10, 10.96, 2.40)):
         lathe('Pfeiler', [(0, 0), (0.15, 0), (0.15, 0.10), (0.10, 0.16), (0.095, h - 0.26), (0.16, h - 0.12), (0.16, h), (0, h)], he, (x, FRONT + 0.02, z), 8 if GREY else 24); box('Trennwand', (0.10, 1.9, h), (x, 0.02, z + h / 2), st, bevel=0); torus('Pfeilerring', 0.105, 0.02, (x, FRONT + 0.02, z + 0.42), go)
     # gemauerte Bogenzwickel in den oberen Ecken
     for x0, x1, z0, h in ROOMS.values():
@@ -116,7 +118,7 @@ def house():
     if not GREY: bricks(-3.72, 3.72, 0.02, 0.56, FRONT - 0.20, st, 0.62, 0.27, d=0.12)
     S(1); dach(); S(2)
 def dach():
-    st, he, go = bstein(), bhell(), gold(); z0 = 11.05; ro = tint('ziegel_b', (0.40, 0.03, 0.05), dark=0.45, scale=3, rough=0.5, amt=0.35)
+    st, he, go = bstein(), bhell(), gold(); z0 = 13.53; ro = tint('ziegel_b', (0.40, 0.03, 0.05), dark=0.45, scale=3, rough=0.5, amt=0.35)
     # grosser Westturm
     tx = -2.40; lathe('Turmkranz', [(0, 0), (1.36, 0), (1.36, 0.06), (1.62, 0.26), (1.62, 0.40), (0, 0.40)], he, (tx, 0, z0 - 0.06), 40); kegel(tx, z0 + 0.32, 1.72, 3.05, ro)
     if not GREY: many('Kragstein', [((0.12, 0.2, 0.20), (tx + 1.42 * sin(a), -1.42 * cos(a), z0 + 0.10), 0) for a in np.linspace(-1.2, 1.2, 11)], st, 0.02)
@@ -141,9 +143,9 @@ def dachschaden(H, brett, nagel, loch, alt, U, many, shape, haufen, ziegel):
     def dachloch(x, z, w, h, y, kipp=-0.35, n=11):
         p = [(w / 2 * cos(a) * q, h / 2 * sin(a) * q) for a, q in ((2 * pi * i / n, U(0.72, 1.15)) for i in range(n))]
         shape('Dachloch', p, 0.05, (x, y, z), loch, (kipp, 0, 0), bevel=0); many('Sparren', [((0.06, 0.05, h * 1.05), (x + w * k, y - 0.06, z), 0.12) for k in (-0.25, 0.05, 0.33)] + [((w * 1.05, 0.04, 0.05), (x, y - 0.09, z + h * k), 0.06) for k in (-0.2, 0.18)], alt, 0.01)
-    dachloch(-2.75, 11.95, 0.85, 0.80, -1.32); dachloch(-2.05, 12.60, 0.45, 0.50, -0.95); dachloch(3.05, 12.95, 0.34, 0.40, -0.80)
-    for z, a, l in ((11.80, 0.35, 1.25), (12.02, -0.42, 1.25)): brett(0.95, FRONT - 0.10, z, l, a, 0.17, 0.06); nagel(0.95 - l * 0.4 * cos(a), FRONT - 0.15, z + l * 0.4 * sin(a)); nagel(0.95 + l * 0.4 * cos(a), FRONT - 0.15, z - l * 0.4 * sin(a))
-    many('Ziegelbruch', [((U(0.16, 0.30), 0.2, 0.05), (U(-3.7, 2.4), -1.16, 11.10 + U(0, 0.08)), U(-0.6, 0.6)) for i in range(30)], ziegel, 0.012)
+    dachloch(-2.75, 14.43, 0.85, 0.80, -1.32); dachloch(-2.05, 15.08, 0.45, 0.50, -0.95); dachloch(3.05, 15.43, 0.34, 0.40, -0.80)
+    for z, a, l in ((14.28, 0.35, 1.25), (14.50, -0.42, 1.25)): brett(0.95, FRONT - 0.10, z, l, a, 0.17, 0.06); nagel(0.95 - l * 0.4 * cos(a), FRONT - 0.15, z + l * 0.4 * sin(a)); nagel(0.95 + l * 0.4 * cos(a), FRONT - 0.15, z - l * 0.4 * sin(a))
+    many('Ziegelbruch', [((U(0.16, 0.30), 0.2, 0.05), (U(-3.7, 2.4), -1.16, 13.58 + U(0, 0.08)), U(-0.6, 0.6)) for i in range(30)], ziegel, 0.012)
     brett(-2.9, FRONT - 0.30, 5.92, 1.5, 0.22, 0.2, 0.07); brett(2.6, FRONT - 0.30, 8.32, 1.4, -0.18, 0.2, 0.07); brett(-1.3, FRONT - 0.30, 3.45, 1.7, 0.12, 0.2, 0.07)
 
 # ================================================================ Raeume
@@ -314,8 +316,8 @@ def garden():
             m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = e
             g_ = nt.nodes.new('ShaderNodeNewGeometry'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = zlo; mr.inputs['From Max'].default_value = zhi; rp = nt.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].color = (*lo, 1); rp.color_ramp.elements[1].color = (*hi, 1)
             nt.links.new(g_.outputs['Position'], sx.inputs[0]); nt.links.new(sx.outputs[2], mr.inputs['Value']); nt.links.new(mr.outputs[0], rp.inputs[0]); nt.links.new(rp.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], o.inputs[0]); return m
-        box('Himmel', (60, 0.1, 60), (0, 22, 6), sky('himmel', -6, 15, (0.30, 0.045, 0.10), (0.030, 0.012, 0.075), 1.0), bevel=0)
-        mx, mz = 0.2, 14.2; rod('Vollmond', (mx, 20, mz), (mx, 20.05, mz), 3.7, 3.7, sky('vollmond', 9, 17, (0.62, 0.012, 0.012), (0.95, 0.10, 0.030), 0.95), seg=96); cr = glow('krater_b', (0.62, 0.10, 0.09), 0.5)
+        box('Himmel', (60, 0.1, 60), (0, 22, 6), sky('himmel', -6.5, 19.5, (0.30, 0.045, 0.10), (0.030, 0.012, 0.075), 1.0), bevel=0)
+        mx, mz = 0.2, 18.3; rod('Vollmond', (mx, 20, mz), (mx, 20.05, mz), 3.7, 3.7, sky('vollmond', 13.1, 21.1, (0.62, 0.012, 0.012), (0.95, 0.10, 0.030), 0.95), seg=96); cr = glow('krater_b', (0.62, 0.10, 0.09), 0.5)
         for dx, dz, r in ((-1.5, 1.4, 0.55), (1.2, 2.1, 0.42), (2.2, 0.3, 0.5), (-2.5, 0.1, 0.4), (0.3, 2.8, 0.3)): rod('Krater', (mx + dx, 19.9, mz + dz), (mx + dx, 19.95, mz + dz), r, r, cr, seg=40)
         # Berge und Tannen
         for k, (y, c, pts) in enumerate(((17, (0.105, 0.030, 0.105), [(-14, 1.5), (-10, 7.0), (-8, 4.6), (-6.2, 8.4), (-4, 4.0), (4.5, 3.6), (6.6, 7.6), (8.4, 4.8), (10.5, 7.2), (14, 1.5)]), (13, (0.045, 0.022, 0.075), [(-14, 2), (-9, 3.6), (-5, 2.2), (0, 1.6), (5, 2.4), (9, 3.8), (14, 2)]))): shape('Huegel', [(-16, -14), (16, -14)] + pts[::-1], 0.1, (0, y, 0), glow(f'huegel_b{k}', c, 1.0), bevel=0)
@@ -323,9 +325,9 @@ def garden():
         for i in range(26):
             x = rr.uniform(4.2, 9.5) * (1 if i % 2 else -1); s = rr.uniform(0.7, 1.5); shape('Tanne', [(-0.5 * s, 0), (0.5 * s, 0), (0.24 * s, 0.8 * s), (0.42 * s, 0.8 * s), (0.18 * s, 1.6 * s), (0.30 * s, 1.6 * s), (0, 2.8 * s), (-0.30 * s, 1.6 * s), (-0.18 * s, 1.6 * s), (-0.42 * s, 0.8 * s), (-0.24 * s, 0.8 * s)], 0.05, (x, 11.5 + 0.01 * i, rr.uniform(-0.8, 0.9)), ta, bevel=0)
         fm = glow('flugmaus', (0.012, 0.008, 0.022), 1.0)
-        for x, z, s in ((-3.2, 14.9, 0.55), (-1.4, 16.0, 0.38), (2.9, 15.6, 0.62), (4.3, 13.6, 0.42), (3.7, 16.6, 0.34), (-4.6, 12.9, 0.4), (-5.0, 15.9, 0.3)): o = fledermaus(x, 15.5, z, s, fm); o.name = 'Flugmaus'; o.rotation_euler[1] = 0.25 * (1 if x < 0 else -1)
+        for x, z, s in ((-3.2, 18.6, 0.55), (-1.4, 19.7, 0.38), (2.9, 19.3, 0.62), (4.3, 17.3, 0.42), (3.7, 20.3, 0.34), (-4.6, 16.6, 0.4), (-5.0, 19.6, 0.3)): o = fledermaus(x, 15.5, z, s, fm); o.name = 'Flugmaus'; o.rotation_euler[1] = 0.25 * (1 if x < 0 else -1)
         ss = glow('himmelstern_b', (1.0, 0.80, 0.85), 0.8)
-        for _ in range(50): x_, z_, q = rr.uniform(-9, 9), rr.uniform(9, 19), rr.uniform(0.02, 0.05); shape('Himmelsstern', [(q * (1 if k % 2 == 0 else 0.35) * sin(k * pi / 4), q * (1 if k % 2 == 0 else 0.35) * cos(k * pi / 4)) for k in range(8)], 0.01, (x_, 21, z_), ss, bevel=0)
+        for _ in range(50): x_, z_, q = rr.uniform(-9, 9), rr.uniform(9, 23), rr.uniform(0.02, 0.05); shape('Himmelsstern', [(q * (1 if k % 2 == 0 else 0.35) * sin(k * pi / 4), q * (1 if k % 2 == 0 else 0.35) * cos(k * pi / 4)) for k in range(8)], 0.01, (x_, 21, z_), ss, bevel=0)
     S(0)
     sdf_mesh('Boden', lambda P: P[..., 2] - 0.02 - 0.05 * np.sin(P[..., 0] * 1.3) * np.cos(P[..., 1] * 1.1), (-9, -4.6, -0.25), (9, 6, 0.25), 0.16, g)
     px = EIN[0] - 0.02
