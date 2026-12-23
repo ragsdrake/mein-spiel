@@ -5,7 +5,7 @@
  */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.resolve(__dirname, '../../dist-haus');
+const root = path.resolve(process.env.WURZEL ?? path.join(__dirname, '../../dist-haus'));   // WURZEL=seite prueft die Einzeldatei
 const [out = '.', mode = 'morgen', size = '390x844'] = process.argv.slice(2);
 const [W, H] = size.split('x').map(Number);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
