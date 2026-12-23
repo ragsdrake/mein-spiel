@@ -2,8 +2,7 @@
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SCHRITTE } from '../../assets/haus/schritte';
-import { STILE } from '../../assets/haus/stile';
+import { SCHRITTE, STILE } from './bilder';
 import { STEINE } from '../../assets/haus/raetsel';
 import { AREAS, BED, EYE_GEMS, STEPS, TOTAL_STEPS, doneSteps, openJobs, stepsOf } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';

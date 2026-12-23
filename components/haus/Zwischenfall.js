@@ -7,9 +7,9 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing, FadeIn, FadeOut, SlideInDown, SlideInUp, SlideOutDown, SlideOutUp, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
-import { FIGURES, FILM } from '../../assets/haus';
+import { FIGURES, FILM } from './bilder';
 import { STEINE } from '../../assets/haus/raetsel';
-import { IMG, ROOMS } from '../../game/haus/data';
+import { BAR, IMG, ROOMS } from '../../game/haus/data';
 import { N, fluss, neueRohre } from '../../game/haus/rohre';
 import { UNFALL, haus, unfallGeloest, useHaus } from '../../game/haus/sim';
 import { schleife, ton } from '../../game/ton';
@@ -17,17 +17,20 @@ import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
 import Txt from '../hud/Txt';
 import { Walker } from './Figures';
+import { useMover } from './views';
 
 const INFO = {
   rohr:   { icon: 'pipe-leak', title: 'Wasserrohrbruch!', sub: 'Ein Zimmer läuft voll.', button: 'Reparieren', color: '#1f7fd0' },
   dieb:   { icon: 'robber',    title: 'Haltet den Dieb!', sub: 'Tippe Langfinger dreimal an.', color: '#c0264a' },
   polter: { icon: 'fire-alert', title: 'Poltergeist!', sub: 'Er wirft mit Kisten!', button: 'Beruhigen', color: '#7a3fd0' },
   licht:  { icon: 'flash-off', title: 'Stromausfall!', sub: 'Im ganzen Haus ist es dunkel.', button: 'Kerzen an', color: '#5a4a1a' },
+  schwarm: { icon: 'bat', title: 'Fledermäuse los!', sub: 'Bei dem Geflatter schläft keiner. Tippe sie an!', color: '#5a2f8a' },
+  knoblauch: { icon: 'food-variant', title: 'Knoblauch in der Küche!', sub: 'Pfui! Die Bar ist zu, bis er weg ist.', button: 'Aufräumen', color: '#6a7a1a' },
 };
 export function behebe(art) {
   if (art === 'rohr') useUi.setState({ buehne: 'rohr' });
   if (art === 'licht') useUi.setState({ buehne: 'kerzen' });
-  if (art === 'polter') useUi.setState({ raetsel: { art: 'polter' } });
+  if (art === 'polter' || art === 'knoblauch') useUi.setState({ raetsel: { art } });
 }
 
 export function UnfallBanner({ top }) {
@@ -39,7 +42,7 @@ export function UnfallBanner({ top }) {
       <Icon name={d.icon} size={30} color="#fff" />
       <View style={styles.flex}>
         <Txt size={17}>{d.title}</Txt>
-        <Txt size={13} color="#f2ecff">{u.art === 'dieb' && u.taps ? `Noch ${UNFALL.tipps - u.taps}-mal!` : d.sub}</Txt>
+        <Txt size={13} color="#f2ecff">{u.art === 'dieb' && u.taps ? `Noch ${UNFALL.tipps - u.taps}-mal!` : u.tiere && u.tiere.length < UNFALL.schwarm ? `Noch ${u.tiere.length} ${u.tiere.length === 1 ? 'Fledermaus' : 'Fledermäuse'}!` : d.sub}</Txt>
         <View style={styles.zeit}><View style={[styles.zeitIn, { width: `${Math.max(0, u.left / total) * 100}%` }]} /></View>
       </View>
       {d.button && <GameButton grad="green" onPress={() => behebe(u.art)} style={styles.fix}><Txt size={16}>{d.button}</Txt></GameButton>}
@@ -96,6 +99,36 @@ function Dunkel({ s }) {
   return <Animated.View exiting={FadeOut.duration(700)} pointerEvents="none" style={[styles.dunkel, { width: IMG.w * s, height: IMG.h * s }, style]} />;
 }
 
+/** One bat of the swarm; the frame loop of HausScene moves it. */
+function Flatter({ id, i, s }) {
+  const m = useMover(`tier${id}`);
+  const [auf, setAuf] = useState(i % 2);
+  useEffect(() => { const t = setInterval(() => setAuf(a => 1 - a), 130 + i * 9); return () => clearInterval(t); }, [i]);
+  const w = 150 * s, h = 187 * s;
+  const style = useAnimatedStyle(() => ({ opacity: m.a.value, transform: [{ translateX: m.x.value - w / 2 }, { translateY: m.y.value - h / 2 }, { rotate: `${m.r.value}rad` }, { scaleX: m.sx.value }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.tier, { width: w, height: h }, style]}>
+      {[0, 1].map(k => <Image key={k} source={FIGURES[`schwarm-${k}`]} style={{ position: 'absolute', width: w, height: h, opacity: auf === k ? 1 : 0 }} resizeMode="contain" fadeDuration={0} />)}
+    </Animated.View>
+  );
+}
+function Wolke({ i, w, h }) {
+  const k = useSharedValue(0);
+  useEffect(() => { k.value = withDelay(i * 430, withRepeat(withTiming(1, { duration: 2600, easing: Easing.linear }), -1)); }, [k, i]);
+  const x = w * (0.12 + ((i * 37) % 60) / 100), g = 60 + (i % 3) * 22;
+  const style = useAnimatedStyle(() => ({ opacity: Math.sin(k.value * Math.PI) * 0.75, transform: [{ translateX: x + Math.sin(k.value * 5 + i) * 12 }, { translateY: h * 0.75 - h * 0.62 * k.value }, { scale: 0.6 + k.value }] }));
+  return <Animated.Image source={FILM.schein} style={[{ position: 'absolute', left: -g / 2, top: -g / 2, width: g, height: g, tintColor: '#b8d63a' }, style]} />;
+}
+function Gestank({ s }) {
+  const [x0, y0, x1, y1] = BAR.rect, w = (x1 - x0) * s, h = (y1 - y0) * s;
+  return (
+    <Animated.View entering={FadeIn} exiting={FadeOut} pointerEvents="none" style={[styles.raum, styles.stinkt, { left: x0 * s, top: y0 * s, width: w, height: h }]}>
+      {[0.16, 0.42, 0.7].map((x, i) => <Image key={x} source={STEINE.knoblauch} style={{ position: 'absolute', left: w * x, bottom: 6 + (i % 2) * 10, width: 92 * s, height: 92 * s }} fadeDuration={0} />)}
+      {[0, 1, 2, 3, 4, 5].map(i => <Wolke key={i} i={i} w={w} h={h} />)}
+    </Animated.View>
+  );
+}
+
 /** Drawn inside the house picture. */
 export function UnfallImHaus({ s }) {
   const u = useHaus(st => st.unfall);
@@ -103,6 +136,8 @@ export function UnfallImHaus({ s }) {
   if (u.art === 'rohr') return <Wasser room={u.room} s={s} />;
   if (u.art === 'polter') return <Tobt room={u.room} s={s} />;
   if (u.art === 'dieb') return <Walker id="dieb" figure="dieb" s={s} zIndex={36} />;
+  if (u.art === 'schwarm') return u.tiere.map((id, i) => <Flatter key={id} id={id} i={i} s={s} />);
+  if (u.art === 'knoblauch') return <Gestank s={s} />;
   return <Dunkel s={s} />;
 }
 
@@ -216,6 +251,8 @@ const styles = StyleSheet.create({
   zeitIn: { height: '100%', backgroundColor: '#fff' },
   fix: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
   raum: { position: 'absolute', overflow: 'hidden', zIndex: 32 },
+  tier: { position: 'absolute', left: 0, top: 0, zIndex: 37 },
+  stinkt: { backgroundColor: 'rgba(110, 130, 20, 0.28)' },
   wild: { backgroundColor: 'rgba(80, 20, 120, 0.3)' },
   wasser: { position: 'absolute', left: 0, right: 0, bottom: -4, backgroundColor: 'rgba(50, 150, 235, 0.55)' },
   welle: { height: 4, backgroundColor: 'rgba(220, 245, 255, 0.9)' },

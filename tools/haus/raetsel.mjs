@@ -22,9 +22,9 @@ if (!process.env.BUNDLE) {
     let o = ''; c.stdout.on('data', d => { o += d; }); c.stderr.pipe(process.stderr); c.on('close', code => (code ? fail(new Error(`Teil ${i}`)) : done(JSON.parse(o))));
   })));
   fs.rmSync(dir, { recursive: true });
-  const rows = parts.flat().sort((a, b) => a.k - b.k);
-  for (const r of rows) console.log(`${String(r.k + 1).padStart(2)}${r.schwer ? '!' : ' '} Züge ${String(r.zuege).padStart(2)}  geschafft ${Math.round(r.rate * 100)} %  übrig ${r.rest.toFixed(1)}  Sondersteine/Spiel ${r.made.toFixed(1)}  gemischt ${r.shuffles.toFixed(2)}`);
-  if (write) fs.writeFileSync(path.join(root, 'game/raetsel/zuege.js'), `/** Moves per level, worked out by tools/haus/raetsel.mjs. */\nexport const ZUEGE = [${rows.map(r => r.zuege).join(', ')}];\n`);
+  const all = parts.flat().sort((a, b) => a.k - b.k), von = (h) => all.filter(r => r.haus === h);
+  for (const r of [...von('nachtruh'), ...von('dracula')]) console.log(`${r.haus.padEnd(8)} ${String(r.k + 1).padStart(2)}${r.schwer ? '!' : ' '} Züge ${String(r.zuege).padStart(2)}  geschafft ${Math.round(r.rate * 100)} %  übrig ${r.rest.toFixed(1)}  Sondersteine/Spiel ${r.made.toFixed(1)}  gemischt ${r.shuffles.toFixed(2)}`);
+  if (write) fs.writeFileSync(path.join(root, 'game/raetsel/zuege.js'), `/** Moves per level, worked out by tools/haus/raetsel.mjs. */\nexport const ZUEGE = [${von('nachtruh').map(r => r.zuege).join(', ')}];\nexport const ZUEGE_BURG = [${von('dracula').map(r => r.zuege).join(', ')}];\n`);
   process.exit(0);
 }
 
@@ -38,9 +38,11 @@ function check(b, level) {
   });
   const ids = b.steine.filter(Boolean).map(s => s.id); if (new Set(ids).size !== ids.length) throw new Error('doppelte Nummer');
   if (b.ziele.netz !== undefined && b.ziele.netz !== b.netz.filter(Boolean).length) throw new Error(`Netze falsch gezaehlt ${b.ziele.netz} ${b.netz.filter(Boolean).length}`);
-  if (b.ziele.kiste !== undefined && b.ziele.kiste !== b.kiste.filter(Boolean).length) throw new Error('Kisten falsch gezaehlt');
+  if (b.ziele.kiste !== undefined && b.ziele.kiste !== b.kiste.filter((n, i) => n && !b.knob[i]).length) throw new Error('Kisten falsch gezaehlt');
+  if ((b.ziele.knoblauch ?? 0) !== b.knob.filter(Boolean).length) throw new Error('Knoblauch falsch gezaehlt');
+  b.knob.forEach((on, i) => { if (on && !b.kiste[i]) throw new Error('Knoblauch ohne Feld'); });
 }
-const rest = (b) => Object.entries(b.ziele).reduce((n, [k, v]) => n + Math.max(0, v) * (k === 'kiste' ? 4 : k === 'netz' ? 3 : 1), 0);
+const rest = (b) => Object.entries(b.ziele).reduce((n, [k, v]) => n + Math.max(0, v) * (k === 'kiste' ? 4 : k === 'knoblauch' ? 5 : k === 'netz' ? 3 : 1), 0);
 function run(level, seed) {
   const rnd = R.rng(seed), eye = R.rng(seed + 999), b = R.newBoard({ ...level, zuege: 80 }, rnd);
   let shuffles = 0;
@@ -58,11 +60,12 @@ function run(level, seed) {
   return { used: R.solved(b) ? 80 - b.zuege : 999, made: b.made, shuffles, b };
 }
 const out = [];
-for (let k = part; k < R.LEVELS; k += of) {
-  const level = R.getLevel(k), res = Array.from({ length: games }, (_, g) => run(level, 1000 * k + g));
+const liste = ['nachtruh', 'dracula'].flatMap(haus => Array.from({ length: R.levelZahl(haus) }, (_, k) => ({ haus, k })));
+for (let q = part; q < liste.length; q += of) {
+  const { haus, k } = liste[q], level = R.getLevel(k, haus), res = Array.from({ length: games }, (_, g) => run(level, 1000 * k + g));
   const used = res.map(r => r.used).sort((a, b) => a - b), goal = k < 3 ? 0.98 : level.schwer ? 0.6 : 0.85;
   const zuege = Math.max(k < 3 ? 14 : 12, used[Math.min(games - 1, Math.ceil(games * goal) - 1)] + (k < 3 ? 3 : 0));
   const won = used.filter(u => u <= zuege); const f = res[0].b; f.zuege = 8; R.finale(f); check(f, level);
-  out.push({ k, schwer: level.schwer, zuege, rate: won.length / games, rest: won.reduce((n, u) => n + zuege - u, 0) / won.length, made: res.reduce((n, r) => n + r.made, 0) / games, shuffles: res.reduce((n, r) => n + r.shuffles, 0) / games });
+  out.push({ haus, k, schwer: level.schwer, zuege, rate: won.length / games, rest: won.reduce((n, u) => n + zuege - u, 0) / won.length, made: res.reduce((n, r) => n + r.made, 0) / games, shuffles: res.reduce((n, r) => n + r.shuffles, 0) / games });
 }
 console.log(JSON.stringify(out));

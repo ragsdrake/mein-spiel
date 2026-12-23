@@ -1,5 +1,10 @@
 /** Sounds, music and the narrator (made with ElevenLabs for this game), mono mp3. */
 export const TON = {
+  b1: require('./ton/b1.mp3'),
+  b2: require('./ton/b2.mp3'),
+  b3: require('./ton/b3.mp3'),
+  b4: require('./ton/b4.mp3'),
+  b5: require('./ton/b5.mp3'),
   bauen: require('./ton/bauen.mp3'),
   besen: require('./ton/besen.mp3'),
   buh: require('./ton/buh.mp3'),
@@ -15,7 +20,9 @@ export const TON = {
   e5: require('./ton/e5.mp3'),
   e6: require('./ton/e6.mp3'),
   e7: require('./ton/e7.mp3'),
+  fledermaeuse: require('./ton/fledermaeuse.mp3'),
   glocke: require('./ton/glocke.mp3'),
+  hahn: require('./ton/hahn.mp3'),
   irrlicht: require('./ton/irrlicht.mp3'),
   kessel: require('./ton/kessel.mp3'),
   kiste: require('./ton/kiste.mp3'),
@@ -23,6 +30,7 @@ export const TON = {
   kugel: require('./ton/kugel.mp3'),
   landen: require('./ton/landen.mp3'),
   muenzen: require('./ton/muenzen.mp3'),
+  musik_burg: require('./ton/musik_burg.mp3'),
   musik_haus: require('./ton/musik_haus.mp3'),
   musik_raetsel: require('./ton/musik_raetsel.mp3'),
   pech: require('./ton/pech.mp3'),
@@ -38,6 +46,7 @@ export const TON = {
   tausch: require('./ton/tausch.mp3'),
   tippen: require('./ton/tippen.mp3'),
   tuer: require('./ton/tuer.mp3'),
+  vorhang: require('./ton/vorhang.mp3'),
   wind: require('./ton/wind.mp3'),
   wolf: require('./ton/wolf.mp3'),
 };

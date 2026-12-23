@@ -125,6 +125,20 @@ def kerze(an=True):
     rod('Docht', (0, 0, 0.14), (0.02, 0, 0.34), 0.035, 0.03, schwarz())
     if an: lathe('Flamme', [(0, 0.24), (0.20, 0.40), (0.24, 0.55), (0.14, 0.82), (0, 1.10)], leucht('flamme', (1.0, 0.36, 0.02), 2.4), (0, 0, 0), 32); ball('Kern', (0.11, 0.05, 0.18), (0, -0.24, 0.50), leucht('fkern', (1, 0.95, 0.6), 3))
     else: tube('Rauch', [(0.02, 0, 0.38), (-0.10, 0, 0.60), (0.10, 0, 0.82), (-0.02, 0, 1.05)], 0.05, P('rauch', (0.55, 0.52, 0.66), 0.8))
+def knoblauch():  # stinkt vor sich hin und breitet sich aus (Burg Dracula)
+    schale, rosa = P('knolle', (0.93, 0.88, 0.80), 0.35), P('knolle2', (0.80, 0.50, 0.70), 0.4); n = 7
+    def f(bm):
+        rows = []
+        for j in range(41):
+            t = pi * j / 40; h = -0.74 * cos(t); q = sin(t) ** 0.75; hals = max(0, (h - 0.30) / 0.44); rr = 0.98 * q * (1 - 0.45 * hals); zz = h + 0.42 * hals ** 1.6
+            rows.append([bm.verts.new((rr * cos(a) * (0.86 + 0.17 * abs(cos(n * a / 2)) ** 0.5), rr * 0.8 * sin(a) * (0.86 + 0.17 * abs(cos(n * a / 2)) ** 0.5), zz - 0.18)) for a in np.linspace(0, 2 * pi, 112, endpoint=False)])
+        for u, v in zip(rows, rows[1:]): [bm.faces.new((u[i], u[(i + 1) % 112], v[(i + 1) % 112], v[i])) for i in range(112)]
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm_obj('Knolle', f, schale, True)
+    tube('Hals', [(0, 0, 0.50), (0.04, 0, 0.82), (0.20, 0, 1.08)], 0.13, P('stiel', (0.55, 0.75, 0.30), 0.5)); [tube('Ader', [(0.62 * s, -0.56, -0.62), (0.80 * s, -0.52, -0.15), (0.44 * s, -0.42, 0.36), (0.10 * s, -0.12, 0.62)], 0.022, rosa) for s in (-1, 1)]
+    for s in (-1, 1): ball('Auge', (0.17, 0.09, 0.15), (s * 0.30, -0.80, -0.08), weiss()); ball('Pupille', 0.075, (s * 0.26, -0.88, -0.10), schwarz()); rod('Braue', (s * 0.50, -0.86, 0.20), (s * 0.12, -0.90, 0.06), 0.05, 0.05, schwarz())
+    tube('Mund', [(-0.24, -0.84, -0.42), (-0.10, -0.88, -0.34), (0.06, -0.88, -0.42), (0.22, -0.84, -0.34)], 0.042, schwarz())
+    for x, z, k in ((-1.0, 0.55, 1), (0.98, 0.42, -1)): tube('Dunst', [(x, 0, z), (x + 0.10 * k, 0, z + 0.18), (x - 0.08 * k, 0, z + 0.34), (x + 0.06 * k, 0, z + 0.52)], 0.055, leucht('dunst', (0.45, 0.85, 0.10), 0.6))
 
 cam = bpy.data.cameras.new('K'); co = bpy.data.objects.new('K', cam); col.objects.link(co); sc.camera = co; cam.type = 'ORTHO'; cam.ortho_scale = 2.4; co.location = (0, -10, 0.9); aim(co, (0, 0, 0))
 w = bpy.data.worlds.new('Welt'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.55, 0.55, 0.75, 1); bg.inputs[1].default_value = 0.9
@@ -132,7 +146,7 @@ for loc, e, c, s in (((-3, -5, 5), 520, (1, 0.96, 0.9), 2.5), ((4, -4, -1), 120,
 render_setup(A.samples); sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; sc.view_settings.exposure = 0; sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.render.resolution_x = sc.render.resolution_y = 200
 keep = set(bpy.data.objects)
 jobs = {f.__name__: f for f in (kuerbis, geist, trank, mond, fledermaus, pilz, besen, kessel, kugel, kiste, spinnwebe, irrlicht, mopp)}; jobs['kiste-bruch'] = lambda: kiste(True)
-jobs.update({'rohr-i': lambda: rohr([0, 2]), 'rohr-l': lambda: rohr([0, 1]), 'rohr-t': lambda: rohr([0, 1, 3]), 'hahn': hahn, 'kerze': kerze, 'kerze-aus': lambda: kerze(False)})
+jobs.update({'rohr-i': lambda: rohr([0, 2]), 'rohr-l': lambda: rohr([0, 1]), 'rohr-t': lambda: rohr([0, 1, 3]), 'hahn': hahn, 'kerze': kerze, 'kerze-aus': lambda: kerze(False), 'knoblauch': knoblauch})
 for name, make in jobs.items():
     if A.only and name not in A.only.split(','): continue
     make(); sc.render.filepath = os.path.abspath(f'{A.out}/{name}.png'); bpy.ops.render.render(write_still=True)

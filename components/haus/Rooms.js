@@ -6,17 +6,17 @@ import { Image, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { STEINE } from '../../assets/haus/raetsel';
 import { ROOM_MAX_LEVEL, roomUpgradeCost } from '../../game/config';
-import { FIT, ROOMS, matchOf, traitsOf } from '../../game/haus/data';
+import { FIT, HAUS, PM, ROOMS, matchOf, traitsOf } from '../../game/haus/data';
 import { BED, ROOM_AREA, levelCap, stepsOf } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';
 import Txt from '../hud/Txt';
 import { TraitIcon } from './Figures';
 
 export const Room = memo(function Room({ i, s, dirty, taken, wishes }) {
-  const level = useHotel(st => st.hotels.nachtruh.rooms[i]);
+  const level = useHotel(st => st.hotels[HAUS].rooms[i]);
   const steps = useHotel(st => stepsOf(st.haus.renov, ROOM_AREA[i]));
   const cap = useHotel(st => Math.min(ROOM_MAX_LEVEL, levelCap(st.haus.renov, i)));
-  const canPay = useHotel(st => st.coins >= roomUpgradeCost(i, level)) && level < cap;
+  const canPay = useHotel(st => st.coins >= roomUpgradeCost(i, level, PM)) && level < cap;
   const [x0, y0, x1, y1] = ROOMS[i].rect;
   const box = { left: x0 * s, top: y0 * s, width: (x1 - x0) * s, height: (y1 - y0) * s };
   const fit = wishes && level > 0 && !taken && !dirty ? FIT[matchOf(wishes, i, level)] : null;

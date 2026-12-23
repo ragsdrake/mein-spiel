@@ -7,11 +7,13 @@ import Animated, {
   Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import { ROOMS } from '../../game/haus/data';
+import { SCHURKE } from '../../game/haus/stories';
 import { haus } from '../../game/haus/sim';
 import Txt from '../hud/Txt';
+import { VORHANG } from './bilder';
 
 const TEXT = {
-  ziehen: 'Zieh das müde Gespenst in das Zimmer mit demselben Zeichen!',
+  ziehen: 'Zieh den müden Gast in das Zimmer mit demselben Zeichen!',
   buh:    'Erholt! Tippe es an: Buh!',
   putzen: 'Igitt, Schleim! Tippe das Zimmer an.',
   bar:    'Durst! Tippe den Gast an der Bar an.',
@@ -19,13 +21,14 @@ const TEXT = {
   raetsel: 'Nur ein Zimmer ist noch ganz! Löse ein Rätsel und fang Irrlichter. Sie bauen das Haus wieder auf.',
   herrichten: 'Du hast Irrlichter! Tippe unten auf Herrichten.',
   auftrag: 'Ein Auftrag ist fertig! Hol dir links oben die Belohnung.',
-  spuk:   'Herr Sonnenschein will das Haus abreißen! Drück unten auf SPUK!',
+  vorhang: 'Gleich geht die Sonne auf! Tippe jedes Zimmer an und zieh den Vorhang zu.',
 };
 
 export default function HintLayer({ hint, s, left }) {
   const { key, target } = hint;
+  const glas = target.fenster != null ? VORHANG[ROOMS[target.fenster].id].glas : null;
   const g = target.guest != null ? haus.guests.get(target.guest) : null;
-  const from = g ? [g.x, g.y - 70] : target.room != null ? [ROOMS[target.room].bed[0], ROOMS[target.room].bed[1] - 40] : null;
+  const from = glas ? [(glas[0] + glas[2]) / 2, glas[3]] : g ? [g.x, g.y - 70] : target.room != null ? [ROOMS[target.room].bed[0], ROOMS[target.room].bed[1] - 40] : null;
   const to = key === 'ziehen' ? [ROOMS[target.room].bed[0], ROOMS[target.room].bed[1] - 60] : from;
   const k = useSharedValue(0);
   useEffect(() => {
@@ -45,7 +48,7 @@ export default function HintLayer({ hint, s, left }) {
     <View pointerEvents="none" style={styles.layer}>
       {from && <Animated.View style={[styles.hand, hand]}><Icon name="hand-pointing-up" size={46} color="#fff" style={styles.shadow} /></Animated.View>}
       <Animated.View key={key} entering={FadeIn} exiting={FadeOut} style={[styles.text, { top: textY, left: -left + 28, right: -left + 28 }]}>
-        <Txt size={17} style={styles.center}>{TEXT[key]}</Txt>
+        <Txt size={17} style={styles.center}>{key === 'spuk' ? `${SCHURKE.name} ${SCHURKE.will}! Drück unten auf SPUK!` : TEXT[key]}</Txt>
       </Animated.View>
     </View>
   );

@@ -4,7 +4,7 @@ import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { memo } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Animated, { ZoomIn, useAnimatedStyle } from 'react-native-reanimated';
-import { FIGURES } from '../../assets/haus';
+import { FIGURES } from './bilder';
 import { FIT, TRAITS } from '../../game/haus/data';
 import Txt from '../hud/Txt';
 import { useMover } from './views';

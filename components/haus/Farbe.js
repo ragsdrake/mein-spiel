@@ -4,9 +4,8 @@ import { memo, useEffect } from 'react';
 import { Image, StyleSheet } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { STEINE } from '../../assets/haus/raetsel';
-import { SCHRITTE } from '../../assets/haus/schritte';
-import { STILE } from '../../assets/haus/stile';
-import { TRUEMMER } from '../../assets/haus/truemmer';
+import { FLUGZIEL, SCHRITTE, STILE, TRUEMMER } from './bilder';
+import { HAUS } from '../../game/haus/data';
 import { AREA_IDS, stepsOf } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';
 import { ton } from '../../game/ton';
@@ -35,7 +34,7 @@ export const Farbe = memo(function Farbe({ s }) {
 const WEG = { dach: ['haus', 3], garten: ['haus', 4] };
 export const Truemmer = memo(function Truemmer({ s }) {
   const renov = useHotel(st => st.haus.renov);
-  const bar = useHotel(st => st.hotels.nachtruh.barLevel > 0);
+  const bar = useHotel(st => st.hotels[HAUS].barLevel > 0);
   return Object.entries(TRUEMMER).map(([id, { src, box: [x0, y0, x1, y1] }]) => {
     const [area, n] = WEG[id] ?? [id, 1];
     return stepsOf(renov, area) < n && !(id === 'bar' && bar) && (
@@ -67,7 +66,7 @@ export function Flug({ s }) {
 function Wisp({ job, s }) {
   const [x0, y0, x1, y1] = SCHRITTE[job.key].box;
   // the sky and the garden are as wide as the house: aim at a good spot
-  const [cx, cy] = job.area === 'haus' ? [[690, 300], [540, 1090], [380, 380], [560, 1800]][job.step] : [(x0 + x1) / 2, (y0 + y1) / 2];
+  const [cx, cy] = job.area === 'haus' ? FLUGZIEL[job.step] : [(x0 + x1) / 2, (y0 + y1) / 2];
   const tx = cx * s, ty = cy * s;
   const k = useSharedValue(0), glow = useSharedValue(0);
   useEffect(() => {

@@ -21,25 +21,28 @@ import { getGuestDef, getHotel } from '../hotels';
 import { useSim } from '../sim';
 import useHotel from '../store';
 import {
-  BAR, BOO, EXIT, FIT, GATE, HEALED_BONUS, LOBBY, QUEUE, ROOMS, SERIES_MAX, SERIES_STEP, SPOOK, SPOTS, STORY_AT, VILLAIN,
+  BAR, BOO, EXIT, FIT, GATE, HAUS, HEALED_BONUS, LOBBY, MORGEN, OPS, QUEUE, ROOMS, SERIES_MAX, SERIES_STEP, SPOOK, SPOTS, STORY_AT, VILLAIN,
   energyNeeded, guestPay, matchOf, traitsOf,
 } from './data';
 import { PRUEFER, SUCHE_GUT, auftragDone, describe, hidingPlace, warmth } from './auftraege';
 import { BED, ROOM_AREA, START, comfortOf, doneSteps, levelCap, stepsOf } from './herrichten';
+import { beiWechsel } from './haeuser';
+import { kapitelFertig } from './kapitel';
 import { laut } from './klang';
 import { sonneFaktor } from './sonnenhotel';
-import { VILLAIN_LINES } from './stories';
+import { SCHURKE, VILLAIN_LINES } from './stories';
 
-const HOTEL = 'nachtruh';
 const WALK = 300;          // picture pixels per second
 /** Mishaps: seconds until the first, between two, and until one settles by itself. */
-export const UNFALL = { erster: 70, pause: [170, 250], dauer: 60, dieb: 24, tipps: 3 };
+export const UNFALL = { erster: 70, pause: [170, 250], dauer: 60, dieb: 24, tipps: 3, schwarm: 6 };
+/** What goes wrong in which house, in turn. */
+const UNFAELLE = { nachtruh: ['rohr', 'dieb', 'licht', 'polter'], dracula: ['schwarm', 'dieb', 'knoblauch', 'licht'] };
 const TIP_LIFE = 8;
 const CLEAN_TAP = 0.45;
 
 export const useHaus = create(() => ({
   guests: [], rooms: ROOMS.map(() => ({ dirty: false, taken: false })), items: [], floats: [],
-  drag: null, selected: null, series: 0, villain: null, spook: 0, story: null, hint: null, cleaner: null, mission: null, unfall: null,
+  drag: null, selected: null, series: 0, villain: null, spook: 0, story: null, hint: null, cleaner: null, mission: null, unfall: null, tag: null,
 }));
 
 const fresh = () => ({
@@ -49,6 +52,7 @@ const fresh = () => ({
   cleaner: { x: LOBBY.idle[0], y: LOBBY.idle[1], alpha: 1, path: [], task: null, timer: 0, working: false },
   villain: null, series: 0, drag: null, selected: null, spook: 0, idle: 0, mission: null, changed: true,
   unfall: null, unfallTimer: UNFALL.erster, unfallNr: 0,
+  tag: MORGEN && { phase: 'nacht', t: MORGEN.erste, zu: ROOMS.map(() => false), au: ROOMS.map(() => false) },
 });
 export const haus = fresh();
 
@@ -62,8 +66,8 @@ export function resetHaus() {
 const touch = () => { haus.changed = true; };
 const inRect = ([x0, y0, x1, y1], x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
 const store = () => useHotel.getState();
-const hotelState = () => store().hotels[HOTEL];
-const def = getHotel(HOTEL);
+const hotelState = () => store().hotels[HAUS];
+const def = () => getHotel(HAUS);
 
 function sync() {
   haus.changed = false;
@@ -77,7 +81,8 @@ function sync() {
     drag: haus.drag?.id ?? null, selected: haus.selected, series: haus.series, spook: haus.spook > 0,
     villain: haus.villain && { state: haus.villain.state, line: haus.villain.line },
     mission: haus.mission && { art: haus.mission.art, uid: haus.mission.uid, taps: haus.mission.taps, left: Math.ceil(haus.mission.left ?? 0) },
-    unfall: haus.unfall && { art: haus.unfall.art, room: haus.unfall.room, taps: haus.unfall.taps, left: Math.ceil(haus.unfall.left) },
+    unfall: haus.unfall && { art: haus.unfall.art, room: haus.unfall.room, taps: haus.unfall.taps, left: Math.ceil(haus.unfall.left), tiere: haus.unfall.tiere?.map(b => b.id) },
+    tag: haus.tag && { phase: haus.tag.phase, left: Math.ceil(haus.tag.t), zu: [...haus.tag.zu], offen: offeneVorhaenge().length },
     cleaner: hotelState().staff.cleaner ? { working: haus.cleaner.working } : null,
   });
   useSim.setState({ guestIds: [...haus.guests.keys()] });
@@ -114,7 +119,7 @@ const incomeFactor = () => (1 + healed() * HEALED_BONUS) * sonneFaktor(store().h
 
 function pay(g, amount, x, y) {
   const s = store();
-  const gain = s.earn(amount * guestPay(getGuestDef(def, g.type).mult) * incomeFactor(), HOTEL);
+  const gain = s.earn(amount * guestPay(getGuestDef(def(), g.type).mult) * incomeFactor(), HAUS);
   s.eventAdd(PAY_POINTS);
   float(x, y, gain, 'coin');
   laut('muenzen', { volume: 0.35, rate: 0.95 + Math.random() * 0.15 });
@@ -130,7 +135,7 @@ export const spookReady = () => { const h = store().haus; return h.energy >= ene
 
 // ─── arriving guests ─────────────────────────────────────────────────────────
 function pickType(hs) {
-  const pool = def.guests.filter(t => t.star <= starsFor(hs.totalEarned, def.pm));
+  const pool = def().guests.filter(t => t.star <= starsFor(hs.totalEarned, def().pm));
   // regulars whose story is not finished yet come more often
   const w = pool.map((t, i) => (i + 1) * ((store().haus.met[t.id] ?? 0) < STORY_AT[2] ? 2 : 1));
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
@@ -226,13 +231,13 @@ function boo(g, byPlayer) {
   const hs = hotelState();
   const s = store();
   g.booed = byPlayer;
-  if (byPlayer) laut('buh', { volume: 0.7, rate: { gespenst: 1.15, poltergeist: 1.3, banshee: 1.4, graf: 0.8, ritter: 0.7, koenigin: 0.9 }[g.type] ?? 1 });
+  if (byPlayer) laut('buh', { volume: 0.7, rate: { gespenst: 1.15, poltergeist: 1.3, banshee: 1.4, graf: 0.8, ritter: 0.7, koenigin: 0.9, fledermaus: 1.5, lehrling: 1.3, werwolf: 0.7, graefin: 1.2, nosferatu: 0.65, dracula: 0.6 }[g.type] ?? 1 });
   g.state = 'buh';
   g.pose = 'buh';
   g.bubble = null;
   g.timer = 0.9;
   const fit = FIT[g.fit];
-  const base = roomPrice(hs.rooms[g.room] || 1, def.pm) * (1 + s.bonus('rooms', HOTEL));
+  const base = roomPrice(hs.rooms[g.room] || 1, def().pm) * (1 + s.bonus('rooms', HAUS));
   const [x, y] = ROOMS[g.room].bed;
   g.paid = pay(g, base * comfortOf(s.haus.renov, g.room) * fit.pay * (1 + g.series * SERIES_STEP) * (byPlayer ? BOO.pay : 1), x, y - 200);
   addEnergy(fit.energy + (byPlayer ? BOO.energy : 0));
@@ -308,13 +313,13 @@ export function greatSpook() {
   learn('spuk');
   laut('spuk'); laut('donner', { volume: 0.7 });
   s.stat('spuk');
-  const reward = Math.max(SPOOK.minCoins * def.pm, s.totalIncomePerSecond() * SPOOK.incomeSeconds);
-  const gain = s.earn(reward, HOTEL);
+  const reward = Math.max(SPOOK.minCoins * def().pm, s.totalIncomePerSecond() * SPOOK.incomeSeconds);
+  const gain = s.earn(reward, HAUS);
   float(540, 1000, gain, 'jackpot');
   s.hausPatch(h => ({ energy: 0, chases: h.chases + 1 }));
   useHotel.setState(st => ({ boostUntil: Math.max(Date.now(), st.boostUntil) + SPOOK.boostSeconds * 1000 }));
   for (const g of haus.guests.values()) if (g.state === 'ruht') { g.progress = 1; g.state = 'bereit'; g.timer = 0.3 + Math.random() * 0.8; g.bubble = 'buh'; }
-  if (haus.villain) { haus.villain.state = 'flieht'; haus.villain.line = 'Hiiilfe! Mama!'; haus.villain.path = [EXIT]; }
+  if (haus.villain) { haus.villain.state = 'flieht'; haus.villain.line = SCHURKE.ruf; haus.villain.path = [EXIT]; }
   touch();
   return true;
 }
@@ -347,7 +352,7 @@ export function startMission(a) {
     const open = ROOMS.map((_, i) => i).filter(i => hs.rooms[i] > 0);
     const most = Math.max(...open.map(i => traitsOf(i, hs.rooms[i]).length));
     const room = pick(open.filter(i => traitsOf(i, hs.rooms[i]).length === most));
-    g.type = 'graf'; g.vip = true; g.wishes = traitsOf(room, hs.rooms[room]).slice(0, 2);
+    g.type = PRUEFER.typ; g.vip = true; g.wishes = traitsOf(room, hs.rooms[room]).slice(0, 2);
     haus.queue.unshift(g.id);
     haus.mission = { art: 'pruefer', uid: a.uid, guest: g.id, left: PRUEFER.seconds };
     lineUp();
@@ -396,7 +401,7 @@ function updateMission(dt) {
   if (m.left <= 0) { const g = haus.guests.get(m.guest); if (g) float(g.x, g.y - 190, 'Zu langsam! Ich gehe.', 'naja'); endMission(); }
 }
 
-// ─── mishaps: burst pipe, thief, poltergeist, power cut ─────────────────────
+// ─── mishaps: burst pipe, thief, poltergeist, power cut, bats, garlic ─────────────────────
 export function starteUnfall(art) {
   const hs = hotelState();
   const open = ROOMS.map((_, i) => i).filter(i => hs.rooms[i] > 0);
@@ -406,16 +411,25 @@ export function starteUnfall(art) {
     if (!quiet.length) return false;
     haus.unfall = { art, room: pick(quiet), left: UNFALL.dauer };
   } else if (art === 'dieb') {
-    const beute = Math.round(Math.min(store().coins * 0.05, Math.max(40, store().estimatedIncomePerSecond(HOTEL) * 25)));
+    const beute = Math.round(Math.min(store().coins * 0.05, Math.max(40, store().estimatedIncomePerSecond(HAUS) * 25)));
     const r = pick(open);
     haus.unfall = { art, room: null, left: UNFALL.dieb, taps: 0, beute, at: r, x: ROOMS[r].door[0], y: ROOMS[r].door[1], alpha: 0, dir: 1, path: [ROOMS[r].clean] };
-  } else haus.unfall = { art, room: null, left: UNFALL.dauer };
+  } else if (art === 'schwarm') {
+    haus.unfall = { art, room: null, left: UNFALL.dauer, tiere: Array.from({ length: UNFALL.schwarm }, (_, i) => {
+      const [x, y] = ROOMS[open[i % open.length]].clean;
+      return { id: haus.nextId++, x, y: y - 90, ziel: null, dir: 1, phase: i * 1.3 };
+    }) };
+  } else {
+    if (art === 'knoblauch' && !hs.barLevel) return false;
+    haus.unfall = { art, room: null, left: UNFALL.dauer };
+  }
   haus.unfallNr++;
   haus.idle = 0;
-  laut({ rohr: 'rohrbruch', dieb: 'dieb', polter: 'krach', licht: 'donner' }[art], { volume: 0.8 });
+  laut({ rohr: 'rohrbruch', dieb: 'dieb', polter: 'krach', licht: 'donner', schwarm: 'fledermaeuse', knoblauch: 'krach' }[art], { volume: 0.8 });
   touch();
   return true;
 }
+const barMitte = () => [(BAR.rect[0] + BAR.rect[2]) / 2, BAR.rect[3] - 60];
 /** Fixed by the player: a reward and the room is free again. */
 export function unfallGeloest() {
   const u = haus.unfall;
@@ -423,11 +437,11 @@ export function unfallGeloest() {
   const s = store();
   haus.unfall = null;
   s.stat('unfall');
-  const amount = s.earn(Math.max(60, s.estimatedIncomePerSecond(HOTEL) * 25) + (u.beute ?? 0), HOTEL);
+  const amount = s.earn(Math.max(60, s.estimatedIncomePerSecond(HAUS) * 25) + (u.beute ?? 0), HAUS);
   s.addGems(1);
-  const [x, y] = u.room != null ? ROOMS[u.room].bed : u.art === 'dieb' ? [u.x, u.y] : [540, 1100];
+  const [x, y] = u.room != null ? ROOMS[u.room].bed : u.art === 'dieb' ? [u.x, u.y] : u.art === 'knoblauch' ? barMitte() : [540, 1100];
   float(x, y - 150, amount, 'coin');
-  float(x, y - 230, { rohr: 'Dicht!', dieb: 'Erwischt!', polter: 'Beruhigt!', licht: 'Es werde Licht!' }[u.art], 'perfekt');
+  float(x, y - 230, { rohr: 'Dicht!', dieb: 'Erwischt!', polter: 'Beruhigt!', licht: 'Es werde Licht!', schwarm: 'Alle wieder da!', knoblauch: 'Frische Luft!' }[u.art], 'perfekt');
   laut('sieg', { volume: 0.5, rate: 1.2 });
   touch();
   return { amount, gems: 1 };
@@ -437,6 +451,8 @@ function unfallVorbei() {
   const u = haus.unfall;
   haus.unfall = null;
   if (u.room != null) { haus.dirty[u.room] = true; float(...ROOMS[u.room].bed, u.art === 'rohr' ? 'Modrine hat es geflickt' : 'Ausgetobt', 'info'); }
+  if (u.art === 'schwarm') float(540, 1000, 'Müde geflattert', 'info');
+  if (u.art === 'knoblauch') float(...barMitte(), 'Ausgelüftet', 'info');
   if (u.art === 'dieb') { const weg = Math.min(store().coins, u.beute); store().spend(weg); float(Math.max(160, Math.min(900, u.x)), u.y - 170, weg ? `Weg sind ${weg} Münzen!` : 'Entwischt!', 'naja'); }
   touch();
 }
@@ -446,31 +462,108 @@ function diebTipp(u) {
   if (u.taps >= UNFALL.tipps) { unfallGeloest(); return; }
   float(u.x, u.y - 180, u.taps === 1 ? 'He!' : 'Gleich hast du ihn!', 'gut');
   const next = pick(ROOMS.map((_, i) => i).filter(i => hotelState().rooms[i] > 0 && i !== u.at));
-  if (next === undefined) u.path = [[u.x < 320 ? 470 : 170, ROOMS[u.at].clean[1]]];
+  const [l, , rr] = ROOMS[u.at].rect;
+  if (next === undefined) u.path = [[u.x < (l + rr) / 2 ? rr - 45 : l + 45, ROOMS[u.at].clean[1]]];
   else { u.path = [ROOMS[u.at].door, [...ROOMS[next].door, true], ROOMS[next].clean]; u.at = next; }
   touch();
+}
+/** The swarm flutters from room to room and keeps everybody awake. */
+function schwarm(u, dt) {
+  for (const b of u.tiere) {
+    if (!b.ziel) {
+      const [x0, y0, x1, y1] = pick(ROOMS.filter((_, i) => hotelState().rooms[i] > 0)).rect;
+      b.ziel = [x0 + 50 + Math.random() * (x1 - x0 - 100), y0 + 70 + Math.random() * (y1 - y0 - 130)];
+    }
+    const dx = b.ziel[0] - b.x, dy = b.ziel[1] - b.y, d = Math.hypot(dx, dy), go = 190 * dt;
+    if (d <= go) { b.ziel = null; continue; }
+    b.dir = Math.sign(dx) || 1; b.x += (dx / d) * go; b.y += (dy / d) * go;
+  }
+}
+function fange(u, x, y) {
+  const b = u.tiere.filter(q => Math.hypot(q.x - x, q.y - 30 - y) < 95).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+  if (!b) return false;
+  u.tiere = u.tiere.filter(q => q !== b);
+  laut('plopp', { rate: 1 + (UNFALL.schwarm - u.tiere.length) * 0.12 });
+  if (u.tiere.length) float(b.x, b.y - 60, `Noch ${u.tiere.length}!`, 'gut'); else unfallGeloest();
+  touch();
+  return true;
 }
 function updateUnfall(dt) {
   const u = haus.unfall;
   if (!u) {
     const h = store().haus;
     // not before the basics are known, and never on top of another task
-    if (h.level < 2 || haus.mission || haus.villain || haus.spook > 0) return;
+    if (h.level < 2 || haus.mission || haus.villain || haus.spook > 0 || (haus.tag && haus.tag.phase !== 'nacht')) return;
     haus.unfallTimer -= dt;
     if (haus.unfallTimer > 0) return;
     haus.unfallTimer = UNFALL.pause[0] + Math.random() * (UNFALL.pause[1] - UNFALL.pause[0]);
-    if (!starteUnfall(['rohr', 'dieb', 'licht', 'polter'][haus.unfallNr % 4])) haus.unfallTimer = 8;
+    const liste = UNFAELLE[HAUS].filter(a => a !== 'knoblauch' || hotelState().barLevel > 0);
+    if (!starteUnfall(liste[haus.unfallNr % liste.length])) haus.unfallTimer = 8;
     return;
   }
   const was = Math.ceil(u.left);
   u.left -= dt;
   if (Math.ceil(u.left) !== was) touch();
+  if (u.art === 'schwarm') schwarm(u, dt);
   if (u.art === 'dieb' && follow(u, dt, 230)) {
     // sneaks to and fro in the room until somebody notices
     const [cx, cy] = ROOMS[u.at].clean;
     u.path = [[cx + (u.x > cx ? -90 : 90), cy]];
   }
   if (u.left <= 0) unfallVorbei();
+}
+
+// ─── sunrise: the rule of the castle ────────────────────────────────────────
+const offeneVorhaenge = () => ROOMS.map((_, i) => i).filter(i => hotelState().rooms[i] > 0 && !haus.tag.zu[i]);
+export function vorhangZu(i, by = 'player') {
+  const T = haus.tag;
+  if (!T || T.phase === 'nacht' || T.zu[i] || !hotelState().rooms[i]) return false;
+  T.zu[i] = true;
+  laut('vorhang', { volume: by === 'player' ? 0.8 : 0.4, rate: 0.95 + Math.random() * 0.15 });
+  if (by === 'player') { learn('vorhang'); store().stat('vorhang'); }
+  touch();
+  return true;
+}
+/** Night → cock-crow (close the curtains!) → day → night. Paused while something else needs the player. */
+function updateTag(dt) {
+  const T = haus.tag;
+  if (!T || (T.phase === 'nacht' && (haus.unfall || haus.mission || haus.spook > 0))) return;
+  // nobody can reach the curtains while a card or a menu lies on top
+  if (T.phase === 'warnung' && (haus.halt || useHaus.getState().story || store().starUp || kapitelFertig(store().haus))) return;
+  const was = Math.ceil(T.t);
+  T.t -= dt;
+  if (T.phase === 'warnung') {
+    // the trained butler does all but one thing himself
+    const igor = hotelState().staff.reception - 1, vorbei = MORGEN.warnung - T.t, dran = offeneVorhaenge();
+    if (dran.length && (T.igor ?? 0) < igor && vorbei > 5 + (T.igor ?? 0) * 1.5) { T.igor = (T.igor ?? 0) + 1; vorhangZu(dran[dran.length - 1], 'staff'); }
+  }
+  if (T.phase !== 'nacht' && Math.ceil(T.t) !== was) touch();
+  if (T.t > 0) return;
+  const zu = ROOMS.map(() => false);
+  if (T.phase === 'nacht') { haus.tag = { phase: 'warnung', t: MORGEN.warnung, zu, au: [...zu] }; haus.idle = 0; laut('hahn', { volume: 0.7 }); }
+  else if (T.phase === 'warnung') {
+    T.phase = 'tag'; T.t = MORGEN.tag;
+    if (!offeneVorhaenge().length) dunkleNacht();
+  } else haus.tag = { phase: 'nacht', t: MORGEN.nacht[0] + Math.random() * (MORGEN.nacht[1] - MORGEN.nacht[0]), zu, au: [...zu] };
+  touch();
+}
+function dunkleNacht() {
+  const s = store();
+  s.stat('dunkel');
+  s.hausPatch(h => ({ dunkel: (h.dunkel ?? 0) + 1 }));
+  addEnergy(MORGEN.energy);
+  float(540, 900, 'Alles dunkel!', 'perfekt');
+  float(540, 1000, s.earn(Math.max(30 * def().pm, s.estimatedIncomePerSecond(HAUS) * MORGEN.coins), HAUS), 'jackpot');
+  laut('sieg', { volume: 0.5, rate: 0.9 });
+}
+/** By day the dark rooms sleep deeper; sunlight only makes the rest slower. */
+function schlaftempo(g) {
+  let k = haus.unfall?.art === 'schwarm' ? 0.5 : 1;
+  const T = haus.tag;
+  if (T?.phase !== 'tag') return k;
+  if (T.zu[g.room]) return k * MORGEN.speed;
+  if (!T.au[g.room]) { T.au[g.room] = true; const [x, y] = ROOMS[g.room].bed; float(x, y - 170, 'Autsch, Sonne!', 'naja'); }
+  return k * MORGEN.sonne;
 }
 
 // ─── every frame ─────────────────────────────────────────────────────────────
@@ -496,7 +589,7 @@ function updateGuest(g, dt, hs) {
       if (follow(g, dt)) settle(g);
       break;
     case 'ruht':
-      g.progress += dt * FIT[g.fit].speed / STAY_SECONDS;
+      g.progress += dt * FIT[g.fit].speed * schlaftempo(g) / STAY_SECONDS;
       if (g.progress >= 1) { g.progress = 1; g.state = 'bereit'; g.pose = 'froh'; g.bubble = 'buh'; g.timer = BOO.wait; touch(); }
       break;
     case 'bereit':
@@ -511,7 +604,7 @@ function updateGuest(g, dt, hs) {
       if (follow(g, dt)) { g.state = 'durst'; g.bubble = 'durst'; g.timer = 0; touch(); }
       break;
     case 'durst':
-      if (hs.staff.bar) {
+      if (hs.staff.bar && haus.unfall?.art !== 'knoblauch') {
         g.timer += dt;
         if (g.timer > SERVE_SECONDS_STAFF / staffSpeed(hs.staff.bar)) { g.state = 'trinkt'; g.bubble = null; g.timer = DRINK_SECONDS; touch(); }
       }
@@ -519,7 +612,7 @@ function updateGuest(g, dt, hs) {
     case 'trinkt':
       g.timer -= dt;
       if (g.timer <= 0) {
-        pay(g, drinkPrice(hs.barLevel, def.pm) * (1 + store().bonus('bar', HOTEL)), g.x, g.y - 180);
+        pay(g, drinkPrice(hs.barLevel, def().pm) * (1 + store().bonus('bar', HAUS)), g.x, g.y - 180);
         store().stat('drinks');
         store().stat('guests');
         haus.stools[g.stool] = null;
@@ -543,7 +636,7 @@ function settle(g) {
   touch();
 }
 
-/** Knochenbert leaves the player some time first, then picks the best room. */
+/** The receptionist leaves the player some time first, then picks the best room. */
 function autoAssign(hs) {
   const lvl = hs.staff.reception;
   if (!lvl) return;
@@ -589,6 +682,7 @@ function hintNow(hs) {
   const some = (st) => [...haus.guests.values()].find(g => g.state === st);
   const wait = (key, after, target) => (haus.idle > after ? { key, target } : null);
   if (haus.drag || haus.spook > 0 || haus.unfall) return null;
+  if (!L.vorhang && haus.tag?.phase === 'warnung' && offeneVorhaenge().length) return wait('vorhang', 0.6, { fenster: offeneVorhaenge()[0] });
   if (!L.spuk && haus.villain?.state === 'steht') return wait('spuk', 0.5, 'spuk');
   if (!L.buh && some('bereit')) return wait('buh', 0.3, { guest: some('bereit').id });
   if (!L.ziehen && some('wartet')) {
@@ -600,10 +694,10 @@ function hintNow(hs) {
   if (!L.putzen && dirty >= 0 && !hs.staff.cleaner) return wait('putzen', 1.2, { room: dirty });
   if (!L.bar && some('durst')) return wait('bar', 1.5, { guest: some('durst').id });
   if (L.buh && L.putzen && !s.haus.level) return wait('raetsel', 0.6, {});
-  if (s.haus.licht > 0 && doneSteps(s.haus.renov) === START.gruft1) return wait('herrichten', 0.4, {});
+  if (s.haus.licht > 0 && doneSteps(s.haus.renov) === START[ROOM_AREA[0]]) return wait('herrichten', 0.4, {});
   if (s.haus.level > 0 && !L.auftrag && s.haus.auftraege.some(a => auftragDone(a, s.stats))) return wait('auftrag', 1, {});
   if (!L.ausbau && L.putzen) {
-    const cheap = hs.rooms.findIndex((l, i) => l > 0 && l < Math.min(ROOM_MAX_LEVEL, levelCap(s.haus.renov, i)) && s.coins >= roomUpgradeCost(i, l, def.pm));
+    const cheap = hs.rooms.findIndex((l, i) => l > 0 && l < Math.min(ROOM_MAX_LEVEL, levelCap(s.haus.renov, i)) && s.coins >= roomUpgradeCost(i, l, def().pm));
     if (cheap >= 0) return wait('ausbau', 1.5, { room: cheap });
   }
   return null;
@@ -630,7 +724,7 @@ function stepOnce(dt) {
 
   haus.spawnTimer -= dt;
   if (haus.spawnTimer <= 0) {
-    haus.spawnTimer = haus.spawned < 2 ? 2.5 : spawnInterval(hs.receptionLevel) * (1 - Math.min(0.5, s.bonus('spawn', HOTEL)));
+    haus.spawnTimer = haus.spawned < 2 ? 2.5 : spawnInterval(hs.receptionLevel) * (1 - Math.min(0.5, s.bonus('spawn', HAUS)));
     spawn(hs);
   }
   for (const g of [...haus.guests.values()]) updateGuest(g, dt, hs);
@@ -639,6 +733,7 @@ function stepOnce(dt) {
   updateVillain(dt);
   updateMission(dt);
   updateUnfall(dt);
+  updateTag(dt);
   haus.clean.forEach((t, r) => { if (t > 0) { haus.clean[r] = t - dt; if (haus.clean[r] <= 0) finishClean(r); } });
 
   haus.itemTimer -= dt;
@@ -715,16 +810,19 @@ export function tap(x, y) {
   touch();
   if (haus.mission?.art === 'suche') { searchTap(x, y); return { done: 'suche' }; }
   if (haus.unfall?.art === 'dieb' && near(haus.unfall, x, y, 130)) { diebTipp(haus.unfall); return { done: 'dieb' }; }
+  if (haus.unfall?.art === 'schwarm' && fange(haus.unfall, x, y)) return { done: 'schwarm' };
   const item = haus.items.filter(i => Math.hypot(i.x - x, i.y - 24 - y) < 75)
     .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   if (item) { collect(item); return { done: 'item' }; }
   if (haus.villain && haus.villain.state === 'steht' && near(haus.villain, x, y, 130)) return { done: greatSpook() && 'spuk' };
   const thirsty = [...haus.guests.values()].find(g => g.state === 'durst' && near(g, x, y, 110));
+  if (thirsty && haus.unfall?.art === 'knoblauch') return { unfall: 'knoblauch' };
   if (thirsty) { serve(thirsty); return { done: 'bar' }; }
   const q = nearestQueued(x, y);
   if (q) { haus.selected = haus.selected === q.id ? null : q.id; haus.idle = 0; return { done: 'select' }; }
   const r = roomAt(x, y);
   if (r >= 0) {
+    if (vorhangZu(r)) return { done: 'vorhang' };
     if (gesperrt(r)) return { unfall: haus.unfall.art };
     if (haus.dirty[r]) return { done: cleanRoom(r) && 'putzen' };
     const g = haus.occ[r] && haus.guests.get(haus.occ[r]);
@@ -734,9 +832,10 @@ export function tap(x, y) {
     if (hotelState().rooms[r] === 0) return { sheet: 'herrichten' };
     return { open: 'room', index: r };
   }
+  if (inRect(BAR.rect, x, y) && haus.unfall?.art === 'knoblauch') return { unfall: 'knoblauch' };
   if (inRect(BAR.rect, x, y)) return { open: 'bar' };
   if (inRect(LOBBY.rect, x, y)) return { open: 'reception' };
-  if ((y < 460 && x > 150 && x < 640 && y > 200) || (y > 1740 && x > 640)) return { sheet: 'ops' };
+  if (OPS.some(o => inRect(o, x, y))) return { sheet: 'ops' };
   haus.selected = null;
   return {};
 }
@@ -745,10 +844,13 @@ export function collect(item) {
   haus.items = haus.items.filter(i => i !== item);
   const s = store();
   if (item.kind === 'tip') {
-    if (item.amount) { float(item.x, item.y - 40, s.earn(item.amount, HOTEL), 'coin'); s.stat('tips'); }
+    if (item.amount) { float(item.x, item.y - 40, s.earn(item.amount, HAUS), 'coin'); s.stat('tips'); }
   } else {
     s.eventAdd(ITEM_POINTS);
     float(item.x, item.y - 40, `+${ITEM_POINTS} ★`, 'info');
   }
   touch();
 }
+
+// another house: nobody from the last one stays
+beiWechsel(resetHaus);

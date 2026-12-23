@@ -20,4 +20,5 @@ export const STEINE = {
   'hahn': require('./raetsel/hahn.webp'),
   'kerze': require('./raetsel/kerze.webp'),
   'kerze-aus': require('./raetsel/kerze-aus.webp'),
+  knoblauch: require('./raetsel/knoblauch.webp'),
 };

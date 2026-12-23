@@ -3,7 +3,7 @@
 import { memo, useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { FILM } from '../../assets/haus';
+import { FILM } from './bilder';
 import { IMG } from '../../game/haus/data';
 import { stepsOf } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';

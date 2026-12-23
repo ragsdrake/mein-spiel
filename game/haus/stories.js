@@ -53,10 +53,59 @@ export const STORIES = {
       'Die Königin hebt die Hand. „Dieses Haus steht unter meinem Schutz.“ In den Büros von Sonnenschein Resorts geht das Licht aus.',
     ],
   },
+  // ── Burg Dracula ──
+  fledermaus: {
+    name: 'Flip Flatter', problem: 'Hat Höhenangst bekommen', wegen: 'Fotografiert nur kopfüber',
+    parts: [
+      'Flip reist um die Welt und knipst jede Burg. Kopfüber. „Seit dem Sturm wird mir beim Hängen schwindlig“, flüstert er und hält sich am Koffer fest.',
+      'Heute hing Flip fast eine Minute lang. Dann fiel die Kamera runter. Das Foto davon ist sein bestes.',
+      'Flip dreht drei Loopings um den höchsten Turm. „Die Welt sieht richtig herum viel komischer aus!“, ruft er. Und macht ein Foto.',
+    ],
+  },
+  lehrling: {
+    name: 'Valentin Beißnicht', problem: 'Ist zweimal durchgefallen', wegen: 'Beißt nur in Bleistifte',
+    parts: [
+      'Valentin will die Vampirprüfung schaffen. Beim letzten Mal hat er sich verbeugt, bedankt und dann in sein Pausenbrot gebissen.',
+      'Er hat geübt. Vor dem Spiegel. Eine Stunde lang. Dann fiel ihm ein, dass Vampire kein Spiegelbild haben.',
+      '„HARRR!“ Der Prüfer fällt vom Stuhl. Valentin fängt ihn auf und fragt, ob alles in Ordnung ist. Bestanden, mit Auszeichnung in Höflichkeit.',
+    ],
+  },
+  werwolf: {
+    name: 'Wolfgang', problem: 'Verschläft jeden Vollmond', wegen: 'Knurrt fremde Sofas an',
+    parts: [
+      '„Ich arbeite im Büro. Bei Vollmond habe ich immer Steuererklärung.“ Wolfgang gähnt. Es klingt wie ein sehr kleiner Hund.',
+      'Heute Nacht hat er im Schlaf mit dem Bein gezuckt. Igor hat ihm heimlich einen Stock neben das Bett gelegt.',
+      'Der Mond geht auf. Wolfgang reißt sich die Krawatte vom Hals und heult, dass die Zinnen wackeln. Die Krawatte bringt er danach zurück. Apportiert, sozusagen.',
+    ],
+  },
+  graefin: {
+    name: 'Gräfin Karmesina', problem: 'Langweilt sich seit 1743', wegen: 'Gähnt auf dem eigenen Ball',
+    parts: [
+      '„Kindchen, ich habe alles gesehen. Zweimal.“ Die Gräfin fächelt sich Luft zu. Sie atmet gar nicht, aber es sieht gut aus.',
+      'Jemand hat das Grammofon angestellt. Die Gräfin tanzt. Nur einen halben Walzer, und nur mit der Ritterrüstung. „Er führt besser als mein dritter Mann.“',
+      'Der große Mitternachtsball! Die Gräfin lacht so laut, dass im Dorf die Milch sauer wird. „Endlich“, sagt sie, „wieder etwas, das ich noch nicht kannte: Spaß.“',
+    ],
+  },
+  nosferatu: {
+    name: 'Nosferatu', problem: 'Traut sich nur als Schatten herein', wegen: 'Versteckt sich im Vorhang',
+    parts: [
+      'Erst kam nur sein Schatten an die Rezeption. Er hat das Formular ausgefüllt und sich verbeugt. Nosferatu selbst wartete draußen im Busch.',
+      'Heute hat er „Guten Abend“ gesagt. Zur Garderobe zwar, aber laut und deutlich.',
+      'Mitten im Saal wächst ein Schatten die Wand hinauf, höher und höher. Alle kreischen. Dann tritt Nosferatu ins Licht und verbeugt sich. Er bekommt Applaus.',
+    ],
+  },
+  dracula: {
+    name: 'Graf Dracula', problem: 'Ist Gast im eigenen Haus', wegen: 'Schläft in 99 Zimmern schlecht',
+    parts: [
+      '„Ich habe die Burg gebaut. Und den Sturm verschlafen.“ Der Graf steht im Regen vor seiner eigenen Tür und fragt höflich, ob noch etwas frei ist.',
+      'Er hat vergessen, wie man Gäste empfängt. Also übt er mit Igor. „Willkommen auf meiner Burg.“ – „Lächeln, Herr Graf.“ – „Das WAR ein Lächeln.“',
+      'Der Graf breitet den Umhang aus, und alle Kerzen der Burg gehen gleichzeitig an. „Tretet ein“, donnert er. „Frei und aus eigenem Willen. Frühstück gibt es ab Mitternacht.“',
+    ],
+  },
 };
 
-/** Herr Sonnenschein's announcements, one per visit. */
-export const VILLAIN_LINES = [
+/** The villains' announcements, one per visit: Herr Sonnenschein, and Van Hering at the castle. */
+const SONNENSCHEIN = [
   'Guten Taaag! Hier kommt bald ein Smoothie-Pool hin!',
   'Diese Spinnweben? Die ersetzen wir durch LED-Streifen!',
   'Wir reißen nur ein bisschen ab. Also alles.',
@@ -64,3 +113,18 @@ export const VILLAIN_LINES = [
   'Unterschreiben Sie hier. Und hier. Und lächeln!',
   'Mein Bagger parkt schon um die Ecke!',
 ];
+const HERING = [
+  'Ich bin Van Hering! Und das hier ist Knoblauch! Viel Knoblauch!',
+  'Ich rieche Vampire! Oder es ist mein Butterbrot. Moment.',
+  'Morgenstund hat Gold im Mund! Also: Vorhänge auf!',
+  'Dieser Holzpflock ist echt. Vorsicht, Splitter!',
+  'Ich bin die ganze Nacht wach geblieben. Für die Gerechtigkeit! Gäääähn.',
+  'Ergebt euch! Oder verratet mir wenigstens, wo das Klo ist.',
+];
+export let VILLAIN_LINES = SONNENSCHEIN, SCHURKE = { name: 'Herr Sonnenschein', wen: 'Herrn Sonnenschein', figur: 'sonnenschein', ruf: 'Hiiilfe! Mama!', will: 'will das Haus abreißen' };
+const HERR_S = SCHURKE;
+export function setHaus(id) {
+  const burg = id === 'dracula';
+  VILLAIN_LINES = burg ? HERING : SONNENSCHEIN;
+  SCHURKE = burg ? { name: 'Van Hering', wen: 'Van Hering', figur: 'hering', ruf: 'Mein Knoblauch! Nein! Mama!', will: 'will alle Vampire vertreiben' } : HERR_S;
+}

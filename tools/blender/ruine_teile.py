@@ -1,6 +1,6 @@
 """Macht aus den beiden Ruinen-Bildern das Grundbild und je Bereich ein Truemmer-Teilbild.
 
-  python ruine_teile.py basis.png voll.png nummern.png ../../assets/haus
+  python ruine_teile.py basis.png voll.png nummern.png ../../assets/haus          (Burg Dracula: Ziel ../../assets/burg und dahinter das Wort burg)
 Truemmer eines Zimmers verschwinden mit Schritt 1, die am Dach mit 'Dach und Orgel', die im Garten mit 'Vorgarten'.
 """
 import os, sys
@@ -11,6 +11,10 @@ BEREICHE = ['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnwe
 # Rechtecke im Hausbild (1080 x 1920); "haus" ist in Dach, Fassade und Garten geteilt
 RECHT = {'empfang': (118, 1404, 620, 1736), 'bar': (634, 1404, 962, 1736), 'gruft2': (536, 1100, 962, 1388), 'mondschein': (118, 796, 610, 1084), 'spinnweben': (626, 796, 962, 1084),
          'turm': (676, 452, 978, 780), 'koenigsgruft': (118, 480, 654, 780), 'dach': (30, 0, 1040, 478), 'garten': (0, 1737, 1080, 1920)}
+if 'burg' in sys.argv[5:]:
+    X, Y = lambda x: round(540 + x * 122.29), lambda z: round(960 - (z - 6.88) * 122.29)
+    from burg_raster import BURG
+    RECHT = {n: (X(x0) - 6, Y(z + h) - 4, X(x1) + 6, Y(z) + 6) for n, (x0, x1, z, h) in BURG.items() if n != 'kerker'} | {'dach': (20, 0, 1060, Y(10.98)), 'garten': (0, Y(0.52), 1080, 1920)}
 basis, voll, _, ziel = sys.argv[1:5]; os.makedirs(f'{ziel}/truemmer', exist_ok=True)
 a, b = Image.open(basis).convert('RGB'), Image.open(voll).convert('RGB')
 d = np.abs(np.asarray(a).astype(int) - np.asarray(b)).max(2); m = remove_small_objects(d > 13, 60)

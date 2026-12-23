@@ -7,9 +7,16 @@
  * Cells are numbered row by row. Stones have an `art` (colour) or, for the
  * special ones, a `kind`: besenH / besenV sweep a line, kessel blasts a
  * diamond, kugel collects one colour.
+ *
+ * Garlic (`knob`, the castle's obstacle) is a crate that grows: it goes when a
+ * match happens next to it, and after RUHE moves without that one bulb more
+ * takes over a neighbouring stone.
  */
 
 export const ARTEN = ['kuerbis', 'geist', 'trank', 'mond', 'fledermaus', 'pilz'];
+
+/** Moves the garlic waits before it spreads. */
+export const RUHE = 2;
 
 let nextId = 1;
 const at = (b, x, y) => (x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x);
@@ -32,10 +39,10 @@ export function rng(seed) {
 const newStone = (b) => ({ id: nextId++, art: b.arten[Math.floor(b.rnd() * b.arten.length)], kind: null });
 
 export function newBoard(level, rnd = Math.random) {
-  const { w, h, loch, netz, kiste } = level;
+  const { w, h, loch, netz, kiste, knob } = level;
   const b = {
-    w, h, rnd, loch: [...loch], netz: [...netz], kiste: [...kiste], steine: Array(w * h).fill(null),
-    arten: ARTEN.slice(0, level.farben), zuege: level.zuege, ziele: { ...level.ziele }, made: 0, used: 0, count: {},
+    w, h, rnd, loch: [...loch], netz: [...netz], kiste: [...kiste], knob: knob ? [...knob] : Array(w * h).fill(false), ruhe: 0, steine: Array(w * h).fill(null),
+    arten: level.arten ?? ARTEN.slice(0, level.farben), zuege: level.zuege, ziele: { ...level.ziele }, made: 0, used: 0, count: {},
   };
   do { fillFresh(b); } while (!hasMove(b));
   return b;
@@ -55,14 +62,14 @@ function fillFresh(b) {
 }
 
 const clone = (b, rnd = b.rnd) => ({
-  ...b, rnd, loch: b.loch, netz: [...b.netz], kiste: [...b.kiste], steine: b.steine.map(s => s && { ...s }), ziele: { ...b.ziele }, count: { ...b.count },
+  ...b, rnd, loch: b.loch, netz: [...b.netz], kiste: [...b.kiste], knob: [...b.knob], steine: b.steine.map(s => s && { ...s }), ziele: { ...b.ziele }, count: { ...b.count },
 });
 export { clone as cloneBoard };
 
 /** What the screen needs to draw one moment. */
 export const snapshot = (b) => ({
   steine: b.steine.map((s, i) => s && { id: s.id, art: s.art, kind: s.kind, i }).filter(Boolean),
-  netz: [...b.netz], kiste: [...b.kiste], ziele: { ...b.ziele }, zuege: b.zuege,
+  netz: [...b.netz], kiste: [...b.kiste], knob: [...b.knob], ziele: { ...b.ziele }, zuege: b.zuege,
 });
 
 export const solved = (b) => Object.values(b.ziele).every(n => n <= 0);
@@ -159,7 +166,9 @@ function burst(b, first, { matched = [], keep = [] } = {}) {
   const crate = (i) => {
     if (hit.has(i) || !b.kiste[i]) return;
     hit.add(i);
-    if (--b.kiste[i] === 0) count('kiste');
+    if (--b.kiste[i] > 0) return;
+    if (!b.knob[i]) { count('kiste'); return; }
+    b.knob[i] = false; b.ruhe = -1; count('knoblauch'); b.count.knoblauch = (b.count.knoblauch ?? 0) + 1;
   };
   const collect = (art, from) => {
     const cells = b.steine.flatMap((s, i) => (s?.art === art ? [i] : []));
@@ -235,8 +244,28 @@ export function shuffle(b) {
   return { type: 'shuffle', snap: snapshot(b) };
 }
 
+/** One more bulb next to an old one; it takes the place of an ordinary stone. */
+function spread(b) {
+  const spots = b.knob.flatMap((on, i) => (on ? neighbours(b, i).filter(j => free(b, j) && b.steine[j].art && !b.netz[j]) : []));
+  if (!spots.length) return null;
+  const i = spots[Math.floor(b.rnd() * spots.length)];
+  b.steine[i] = null; b.kiste[i] = 1; b.knob[i] = true; b.ziele.knoblauch = (b.ziele.knoblauch ?? 0) + 1;
+  return { type: 'stink', cells: [i], snap: snapshot(b) };
+}
+
 /** Swap two neighbours, or tap a special stone (i === j). Null when nothing would happen. */
 export function play(b, i, j = i) {
+  const phases = move(b, i, j);
+  if (!phases || !b.knob.some(Boolean) || solved(b)) return phases;
+  if (++b.ruhe >= RUHE && b.zuege > 0) {
+    b.ruhe = 0;
+    const p = spread(b);
+    if (p) phases.push(p);
+    if (!hasMove(b)) phases.push(shuffle(b));
+  }
+  return phases;
+}
+function move(b, i, j) {
   if (!free(b, i) || !free(b, j)) return null;
   const p = b.steine[i], q = b.steine[j], phases = [];
   if (i === j) {

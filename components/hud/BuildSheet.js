@@ -487,6 +487,29 @@ function ShopTab() {
   );
 }
 
+/** For testing only, to be removed before the release: opens the castle without playing up to it. */
+function BurgVorschau() {
+  const hier = useHotel(s => s.hausId);
+  const ziel = hier === 'dracula' ? 'nachtruh' : 'dracula';
+  const los = () => {
+    useUi.getState().closeSheet();
+    useHotel.setState(s => ({ hotels: { ...s.hotels, [ziel]: { ...s.hotels[ziel], unlocked: true } } }));
+    useHotel.getState().betrete(ziel);
+  };
+  return (
+    <>
+      <Section title="Vorschau (nur zum Testen)" />
+      <Row
+        icon="castle"
+        iconColor="#c0264a"
+        title={ziel === 'dracula' ? 'Burg Dracula sofort öffnen' : 'Zurück nach Nachtruh'}
+        subtitle={ziel === 'dracula' ? 'Sonst kostet sie 3 Sterne und 40.000 Münzen.' : 'Oder über die Karte.'}
+        right={<GameButton grad="green" style={styles.buy} onPress={los}><Txt size={14}>Öffnen</Txt></GameButton>}
+      />
+    </>
+  );
+}
+
 function SettingsTab() {
   const dollhouse = useUi(s => s.dollhouse); // pre-rendered pictures: nothing to choose
   const quality = useHotel(s => s.settings.quality);
@@ -510,6 +533,7 @@ function SettingsTab() {
       </Txt>
       </>)}
       {dollhouse && <HausSchalter />}
+      {dollhouse && <BurgVorschau />}
       <Section title="Spielstand" />
       <Row
         icon="restart"

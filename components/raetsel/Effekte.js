@@ -9,13 +9,13 @@ import { Image, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
-import { FILM } from '../../assets/haus';
+import { FILM } from '../haus/bilder';
 import { STEINE } from '../../assets/haus/raetsel';
 import Txt from '../hud/Txt';
 
 export const FARBE = {
   kuerbis: '#ff8a1e', geist: '#7db8ff', trank: '#4be35a', mond: '#ffd23c', fledermaus: '#a45bff', pilz: '#ff4a5a',
-  kiste: '#b06a2c', netz: '#e8e8ff', besen: '#ffe08a', kessel: '#ff7a1e', kugel: '#e6a6ff',
+  kiste: '#b06a2c', netz: '#e8e8ff', knoblauch: '#e6f0a0', besen: '#ffe08a', kessel: '#ff7a1e', kugel: '#e6a6ff',
 };
 const MAX = 42;
 const rnd = (a, b) => a + Math.random() * (b - a);

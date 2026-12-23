@@ -3,6 +3,7 @@
  *   node tools/haus/tempo.mjs [minuten]        (braucht esbuild: ESBUILD=/pfad/zu/esbuild/lib/main.js)
  * Spielertypen: "genau" ordnet nach Wunsch zu, "egal" ins erstbeste Zimmer,
  * "schaut" tippt nur Kaeufe und raetselt nie.
+ * HAUS=dracula rechnet die Burg nach (START = Muenzen beim Einzug); die Vorhaenge zieht jeder zu, der ueberhaupt spielt.
  * Raetsel: alle RAETSEL_PAUSE Sekunden eins, 75 s lang (das Hotel steht dabei), 85 % gelingen. Jeder schafft hoechstens eine Aktion pro 1,2 s.
  */
 import path from 'node:path';
@@ -39,8 +40,10 @@ let seed = 11, now = Date.UTC(2026, 11, 23, 18);
 Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 Date.now = () => now;
 const { sim, data, config: C, her, auf, so, kap, store } = await import(pathToFileURL(out).href);
-const S = () => store.getState(), H = () => S().hotels.nachtruh;
+const S = () => store.getState(), HAUS = process.env.HAUS ?? 'nachtruh', H = () => S().hotels[HAUS];
 C.applyTempo(data.HAUS_TEMPO);
+if (HAUS !== 'nachtruh') { store.setState(s => ({ coins: Number(process.env.START ?? 0), hotels: { ...s.hotels, [HAUS]: { ...s.hotels[HAUS], unlocked: true } } })); S().betrete(HAUS); }
+const PM = data.PM;
 S().hausStart();
 store.setState({ roomCap: (i) => her.levelCap(S().haus.renov, i) });
 S().hausOpen();
@@ -59,7 +62,7 @@ for (; t < minutes * 60; t += DT) {
   if (profile !== 'schaut' && t >= puzzleAt) {
     const won = Math.random() < 0.85 || puzzles < 3; puzzles++;
     // sobald drueben ein Zimmer offen ist, geht jedes dritte Raetsel dorthin
-    const zimmer = so.sonneOffen(S().haus) && puzzles % 3 === 0 ? so.naechstes(S().haus) : null;
+    const zimmer = HAUS === 'nachtruh' && so.sonneOffen(S().haus) && puzzles % 3 === 0 ? so.naechstes(S().haus) : null;
     puzzleCoins += S().raetselEnde({ won, sonder: Boolean(zimmer), movesLeft: 4, count: { kuerbis: 14, trank: 14, mond: 10, geist: 14 }, used: 3 });
     if (won && zimmer) { S().nimmZimmer(zimmer.id); drueben++; first(`Sonnenschein ${drueben}`); }
     t += 75; now += 75000; puzzleTime += 75; puzzleAt = t + PAUSE;
@@ -79,8 +82,10 @@ for (; t < minutes * 60; t += DT) {
     const waiting = sim.haus.queue.map(i => sim.haus.guests.get(i)).filter(g => g.state === 'wartet');
     const free = data.ROOMS.map((_, i) => i).filter(sim.roomFree);
     let did = true;
+    const T = sim.haus.tag, auf2 = T?.phase === 'warnung' ? h.rooms.findIndex((l, i) => l > 0 && !T.zu[i]) : -1;
     checks++;
-    if (sim.spookReady() && sim.haus.villain?.state === 'steht') { sim.greatSpook(); first('Großer Spuk'); }
+    if (auf2 >= 0) sim.vorhangZu(auf2);
+    else if (sim.spookReady() && sim.haus.villain?.state === 'steht') { sim.greatSpook(); first('Großer Spuk'); }
     else if (ready) sim.tap(...data.ROOMS[ready.room].bed);
     else if (waiting.length && free.length) {
       let best = null;
@@ -98,11 +103,11 @@ for (; t < minutes * 60; t += DT) {
     // guenstigster Kauf zuerst, so spielen die meisten
     const o = [];
     looked++; if (h.rooms.every((l, i) => l === 0 || l >= Math.min(C.ROOM_MAX_LEVEL, her.levelCap(st.haus.renov, i)))) capped++;
-    h.rooms.forEach((l, i) => { if (l > 0 && l < Math.min(C.ROOM_MAX_LEVEL, her.levelCap(st.haus.renov, i))) o.push([C.roomUpgradeCost(i, l), 'Ausbau', () => st.upgradeRoom(i)]); });
-    if (h.barLevel < C.BAR_MAX_LEVEL) o.push([C.barUpgradeCost(h.barLevel), h.barLevel ? 'Bar-Ausbau' : 'Bar', () => st.upgradeBar()]);
-    if (h.receptionLevel < C.RECEPTION_MAX_LEVEL) o.push([C.receptionUpgradeCost(h.receptionLevel), 'Empfang', () => st.upgradeReception()]);
-    for (const r of C.STAFF_ROLES) if (h.staff[r] < C.STAFF_MAX_LEVEL && (r !== 'bar' || h.barLevel)) o.push([h.staff[r] ? C.staffUpgradeCost(r, h.staff[r]) : C.STAFF_HIRE_COST[r], h.staff[r] ? 'Schulung' : { reception: 'Knochenbert', cleaner: 'Modrine', bar: 'Kathi' }[r], () => st.upgradeStaff(r)]);
-    h.attractions.forEach((l, i) => { if (l < 3) o.push([C.attractionCost(i, l), l ? 'Attraktion+' : ['Kürbisbeet', 'Orgel', 'Brunnen'][i], () => st.buyAttraction(i)]); });
+    h.rooms.forEach((l, i) => { if (l > 0 && l < Math.min(C.ROOM_MAX_LEVEL, her.levelCap(st.haus.renov, i))) o.push([C.roomUpgradeCost(i, l, PM), 'Ausbau', () => st.upgradeRoom(i)]); });
+    if (h.barLevel < C.BAR_MAX_LEVEL) o.push([C.barUpgradeCost(h.barLevel, PM), h.barLevel ? 'Bar-Ausbau' : 'Bar', () => st.upgradeBar()]);
+    if (h.receptionLevel < C.RECEPTION_MAX_LEVEL) o.push([C.receptionUpgradeCost(h.receptionLevel, PM), 'Empfang', () => st.upgradeReception()]);
+    for (const r of C.STAFF_ROLES) if (h.staff[r] < C.STAFF_MAX_LEVEL && (r !== 'bar' || h.barLevel)) o.push([h.staff[r] ? C.staffUpgradeCost(r, h.staff[r], PM) : C.STAFF_HIRE_COST[r] * PM, h.staff[r] ? 'Schulung' : { reception: 'Empfangspersonal', cleaner: 'Putzkraft', bar: 'Barpersonal' }[r], () => st.upgradeStaff(r)]);
+    h.attractions.forEach((l, i) => { if (l < 3) o.push([C.attractionCost(i, l, PM), l ? 'Attraktion+' : ['Kürbisbeet', 'Orgel', 'Brunnen'][i], () => st.buyAttraction(i)]); });
     o.sort((a, b) => a[0] - b[0]);
     if (o[0] && o[0][0] <= st.coins && o[0][2]()) { buys.push([t, o[0][1]]); if (!['Ausbau', 'Bar-Ausbau', 'Empfang', 'Schulung', 'Attraktion+'].includes(o[0][1])) first(o[0][1]); first('erster Kauf'); buyAt = t + 2; }
   }
@@ -112,5 +117,5 @@ const mm = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 const gaps = buys.map((b, i) => b[0] - (buys[i - 1]?.[0] ?? 0));
 console.log(`== ${profile} ==\n` + log.map(([k, s]) => `${mm(s)} ${k}`).join(' · '));
 console.log(src);
-console.log(`Passung ${JSON.stringify(fits)} · längste Kaufpause erste 10 min ${Math.round(Math.max(0, ...gaps.filter((_, i) => buys[i][0] < 600)))} s, danach ${Math.round(Math.max(0, ...gaps.filter((_, i) => buys[i][0] >= 600)))} s · Aktionen/min ${(taps / minutes).toFixed(1)} · nichts zu tun ${(100 * idleMoments / Math.max(1, checks)).toFixed(0)} % · beste Serie ${S().haus.bestSeries} · Spuk ${S().haus.chases}× · Kristalle ${S().gems} · Rätsel ${puzzles} (${Math.round(puzzleTime / 60)} min, ${Math.round(100 * puzzleCoins / H().totalEarned)} % der Münzen) · Aufträge ${claimed} · Zwischenfälle ${unfaelle} · drüben ${drueben}/8 · Kapitel ${S().haus.kapitel} · alle Zimmer am Limit ${Math.round(100 * capped / looked)} %`);
+console.log(`Passung ${JSON.stringify(fits)} · längste Kaufpause erste 10 min ${Math.round(Math.max(0, ...gaps.filter((_, i) => buys[i][0] < 600)))} s, danach ${Math.round(Math.max(0, ...gaps.filter((_, i) => buys[i][0] >= 600)))} s · Aktionen/min ${(taps / minutes).toFixed(1)} · nichts zu tun ${(100 * idleMoments / Math.max(1, checks)).toFixed(0)} % · beste Serie ${S().haus.bestSeries} · Spuk ${S().haus.chases}× · Kristalle ${S().gems} · Rätsel ${puzzles} (${Math.round(puzzleTime / 60)} min, ${Math.round(100 * puzzleCoins / H().totalEarned)} % der Münzen) · Aufträge ${claimed} · Zwischenfälle ${unfaelle} · drüben ${drueben}/8 · Kapitel ${S().haus.kapitel} · dunkle Nächte ${S().haus.dunkel ?? 0} · alle Zimmer am Limit ${Math.round(100 * capped / looked)} %`);
 fs.rmSync(tmp, { recursive: true });

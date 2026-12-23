@@ -1,10 +1,14 @@
 /**
  * game/haus/data.js
- * Hotel Nachtruh as a dollhouse: where everything is in the house picture
- * (pixels of the 1080 × 1920 render, tools/blender/nachtruh.py), what makes
- * each room special and how well a guest's wishes fit. Room order matches
- * `rooms` of the hotel in game/hotels.js.
+ * The dollhouses: where everything is in the house picture (pixels of the
+ * 1080 × 1920 render, tools/blender/nachtruh.py and burg.py), what makes each
+ * room special and how well a guest's wishes fit. Room order matches `rooms`
+ * of the hotel in game/hotels.js.
+ *
+ * ROOMS, LOBBY, … always describe the open house: setHaus() (called by
+ * haeuser.js) swaps them, and the screen is mounted afresh with it.
  */
+import { getHotel } from '../hotels';
 
 export const IMG = { w: 1080, h: 1920 };
 
@@ -16,30 +20,65 @@ export const TRAITS = {
   spinnen: { name: 'Spinnen',        wish: 'Mit Spinnen, bitte!',        icon: 'spider',               color: '#b03a56' },
   still:   { name: 'ganz still',     wish: 'Bloß kein Lärm!',            icon: 'volume-off',           color: '#66707f' },
   prunk:   { name: 'königlich',      wish: 'Es darf edel sein!',         icon: 'crown',                color: '#c07a10' },
+  sarg:    { name: 'mit Sarg',       wish: 'Ohne Sarg kein Schlaf!',     icon: 'coffin',               color: '#8e2436' },
+  kopf:    { name: 'kopfüber',       wish: 'Ich hänge gern ab!',         icon: 'bat',                  color: '#7a3fb0' },
 };
 
 /** A room gains its 2nd and 3rd trait at these levels. */
 export const TRAIT_LEVELS = [1, 3, 6];
 
-export const ROOMS = [
-  { id: 'gruft1',       rect: [126, 1106, 514, 1386],  door: [458, 1338], bed: [272, 1296],  clean: [330, 1372], traits: ['dunkel', 'still', 'spinnen'] },
-  { id: 'gruft2',       rect: [540, 1106, 954, 1386],  door: [592, 1338], bed: [798, 1304],  clean: [660, 1376], traits: ['feucht', 'spinnen', 'dunkel'] },
-  { id: 'mondschein',   rect: [126, 804, 604, 1080],   door: [544, 1056], bed: [380, 1010],  clean: [440, 1072], traits: ['mond', 'prunk', 'still'] },
-  { id: 'spinnweben',   rect: [630, 804, 954, 1080],   door: [678, 1056], bed: [832, 1004],  clean: [800, 1070], traits: ['spinnen', 'dunkel', 'prunk'] },
-  { id: 'turm',         rect: [682, 462, 974, 776],    door: [722, 776],  bed: [862, 706],   clean: [840, 768],  traits: ['still', 'mond', 'feucht'] },
-  { id: 'koenigsgruft', rect: [126, 488, 650, 776],    door: [574, 776],  bed: [334, 704],   clean: [470, 768],  traits: ['prunk', 'still', 'mond'] },
-];
+const NACHTRUH = {
+  ROOMS: [
+    { id: 'gruft1',       rect: [126, 1106, 514, 1386],  door: [458, 1338], bed: [272, 1296],  clean: [330, 1372], traits: ['dunkel', 'still', 'spinnen'] },
+    { id: 'gruft2',       rect: [540, 1106, 954, 1386],  door: [592, 1338], bed: [798, 1304],  clean: [660, 1376], traits: ['feucht', 'spinnen', 'dunkel'] },
+    { id: 'mondschein',   rect: [126, 804, 604, 1080],   door: [544, 1056], bed: [380, 1010],  clean: [440, 1072], traits: ['mond', 'prunk', 'still'] },
+    { id: 'spinnweben',   rect: [630, 804, 954, 1080],   door: [678, 1056], bed: [832, 1004],  clean: [800, 1070], traits: ['spinnen', 'dunkel', 'prunk'] },
+    { id: 'turm',         rect: [682, 462, 974, 776],    door: [722, 776],  bed: [862, 706],   clean: [840, 768],  traits: ['still', 'mond', 'feucht'] },
+    { id: 'koenigsgruft', rect: [126, 488, 650, 776],    door: [574, 776],  bed: [334, 704],   clean: [470, 768],  traits: ['prunk', 'still', 'mond'] },
+  ],
+  LOBBY: { rect: [126, 1412, 612, 1730], stairs: [246, 1650], desk: [488, 1716], deskTop: 1586, idle: [352, 1722] },
+  BAR: { rect: [638, 1412, 954, 1730], door: [682, 1652], keeper: [828, 1738], counterTop: 1592, stools: [[748, 1700], [838, 1694], [912, 1704], [690, 1722]] },
+  // waiting guests stand in the front garden, first in line next to the steps
+  QUEUE: [[146, 1876], [294, 1890], [442, 1880], [590, 1892]],
+  GATE: [-90, 1884], EXIT: [1190, 1886], VILLAIN: [838, 1892],
+  // places for live-event collectibles and tips
+  SPOTS: [[210, 440], [540, 440], [200, 1716], [430, 1600], [650, 1850], [960, 1850], [30, 1850], [330, 1722]],
+  ATTRACTIONS: [[556, 1838], [380, 410], [930, 1625]],
+  // tapping here opens the attractions: the attic and the garden
+  OPS: [[150, 200, 640, 460], [640, 1740, 1080, 1920]],
+  MORGEN: null,
+};
 
-export const LOBBY = { rect: [126, 1412, 612, 1730], stairs: [246, 1650], desk: [488, 1716], deskTop: 1586, idle: [352, 1722] };
-export const BAR = { rect: [638, 1412, 954, 1730], door: [682, 1652], keeper: [828, 1738], counterTop: 1592, stools: [[748, 1700], [838, 1694], [912, 1704], [690, 1722]] };
-/** Waiting guests stand in the front garden, first in line next to the steps. */
-export const QUEUE = [[146, 1876], [294, 1890], [442, 1880], [590, 1892]];
-export const GATE = [-90, 1884];
-export const EXIT = [1190, 1886];
-export const VILLAIN = [838, 1892];
-/** Places for live-event collectibles and tips. */
-export const SPOTS = [[210, 440], [540, 440], [200, 1716], [430, 1600], [650, 1850], [960, 1850], [30, 1850], [330, 1722]];
-export const ATTRACTIONS = [[556, 1838], [380, 410], [930, 1625]];
+/** Mirrored: guests come from the left and the steps are on the right. */
+const DRACULA = {
+  ROOMS: [
+    { id: 'kerker',     rect: [126, 1086, 450, 1356], door: [412, 1310], bed: [244, 1284], clean: [350, 1346], traits: ['dunkel', 'still', 'sarg'] },
+    { id: 'rot',        rect: [474, 1086, 954, 1356], door: [530, 1310], bed: [822, 1286], clean: [640, 1346], traits: ['sarg', 'prunk', 'dunkel'] },
+    { id: 'ahnen',      rect: [126, 788, 634, 1058],  door: [577, 1036], bed: [286, 1008], clean: [470, 1050], traits: ['still', 'prunk', 'kopf'] },
+    { id: 'loft',       rect: [658, 788, 954, 1058],  door: [695, 1036], bed: [854, 1004], clean: [760, 1050], traits: ['kopf', 'dunkel', 'mond'] },
+    { id: 'turmgemach', rect: [126, 474, 390, 764],   door: [350, 760],  bed: [222, 710],  clean: [320, 758],  traits: ['mond', 'kopf', 'still'] },
+    { id: 'suite',      rect: [422, 474, 954, 764],   door: [483, 760],  bed: [788, 710],  clean: [596, 758],  traits: ['prunk', 'sarg', 'mond'] },
+  ],
+  LOBBY: { rect: [486, 1390, 954, 1726], stairs: [830, 1648], desk: [614, 1720], deskTop: 1588, idle: [756, 1722] },
+  BAR: { rect: [126, 1390, 462, 1726], door: [424, 1654], keeper: [250, 1734], counterTop: 1600, stools: [[182, 1704], [256, 1702], [332, 1712], [404, 1720]] },
+  QUEUE: [[934, 1878], [786, 1890], [638, 1882], [490, 1892]],
+  GATE: [1170, 1884], EXIT: [-110, 1886], VILLAIN: [236, 1892],
+  SPOTS: [[500, 420], [800, 420], [870, 1716], [560, 1500], [420, 1850], [90, 1850], [1040, 1850], [300, 1722]],
+  ATTRACTIONS: [[520, 1826], [262, 1800], [330, 350]],
+  OPS: [[60, 200, 430, 460], [0, 1740, 680, 1920]],
+  /** The rule of this house, in seconds: before every sunrise the curtains must be closed (sim.js). */
+  MORGEN: { erste: 35, nacht: [95, 135], warnung: 18, tag: 12, coins: 20, energy: 8, speed: 1.5, sonne: 0.25 },
+};
+
+const HAEUSER = { nachtruh: NACHTRUH, dracula: DRACULA };
+export const HAUS_IDS = Object.keys(HAEUSER);
+/** The open house: its id and the price factor of its hotel. */
+export let HAUS = 'nachtruh', PM = 1;
+export let { ROOMS, LOBBY, BAR, QUEUE, GATE, EXIT, VILLAIN, SPOTS, ATTRACTIONS, OPS, MORGEN } = NACHTRUH;
+export function setHaus(id) {
+  HAUS = id; PM = getHotel(id).pm;
+  ({ ROOMS, LOBBY, BAR, QUEUE, GATE, EXIT, VILLAIN, SPOTS, ATTRACTIONS, OPS, MORGEN } = HAEUSER[id]);
+}
 
 /** Traits a room offers at a level. */
 export const traitsOf = (room, level) => ROOMS[room].traits.filter((_, i) => level >= TRAIT_LEVELS[i]);
@@ -64,7 +103,7 @@ export const SERIES_MAX = 10;
 /** Tapping a rested ghost lets it show its best scare: extra pay and energy. */
 export const BOO = { pay: 1.25, energy: 2, wait: 4.5 };
 
-/** Energy for the great spook that chases Herr Sonnenschein away. */
+/** Energy for the great spook that chases the villain away. */
 export const energyNeeded = (chases) => Math.min(220, 40 + chases * 24);
 export const SPOOK = { incomeSeconds: 45, minCoins: 60, boostSeconds: 20 };
 

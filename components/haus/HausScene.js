@@ -11,13 +11,14 @@ import { Image, PanResponder, Platform, StyleSheet, Text, View } from 'react-nat
 import Animated, {
   FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
-import { HOUSE } from '../../assets/haus';
+import { HOUSE, PERSONAL } from './bilder';
 import { STAFF_HIRE_COST, attractionCost, barUpgradeCost } from '../../game/config';
 import { fmt } from '../../game/format';
 import { currentEvent } from '../../game/events';
-import { ATTRACTIONS, BAR, IMG, LOBBY, ROOMS, TRAITS, traitsOf } from '../../game/haus/data';
+import { ATTRACTIONS, BAR, HAUS, IMG, LOBBY, PM, ROOMS, TRAITS, VILLAIN, traitsOf } from '../../game/haus/data';
 import { drag, drop, haus, learn, press, starteUnfall, step, tap, useHaus } from '../../game/haus/sim';
 import { SONNE } from '../../game/haus/sonnenhotel';
+import { SCHURKE } from '../../game/haus/stories';
 import useHotel from '../../game/store';
 import { testStand } from '../../game/ton';
 import useUi from '../../game/ui';
@@ -27,6 +28,7 @@ import { Behind, Guest, Walker } from './Figures';
 import { Farbe, Flug, Truemmer } from './Farbe';
 import HintLayer from './HintLayer';
 import { Room } from './Rooms';
+import Morgen from './Morgen';
 import { place, views } from './views';
 import { Wetter } from './Wetter';
 import { UnfallImHaus, behebe, diebOrt } from './Zwischenfall';
@@ -62,8 +64,9 @@ function draw(s) {
   if (v) place('sonne', s, { x: v.x, y: v.y - (v.path.length ? Math.abs(Math.sin(t * (v.state === 'flieht' ? 18 : 8))) * 12 : 0), a: v.alpha, r: v.path.length ? Math.sin(t * 10) * 0.05 : 0 });
 }
 
-/** The thief tiptoes; called with the rest. */
-function drawDieb(s) {
+/** The thief tiptoes and the bats flutter; called with the rest. */
+function drawUnfall(s) {
+  for (const b of haus.unfall?.tiere ?? []) place(`tier${b.id}`, s, { x: b.x, y: b.y - 30 + Math.sin(haus.time * 7 + b.phase) * 14, a: 1, r: Math.sin(haus.time * 5 + b.phase) * 0.15, sx: b.dir });
   const d = diebOrt();
   if (d) place('dieb', s, { x: d.x, y: d.y - Math.abs(Math.sin(haus.time * 9)) * 8, a: d.alpha, r: Math.sin(haus.time * 9) * 0.07, sx: d.dir < 0 ? -1 : 1 });
 }
@@ -101,7 +104,7 @@ function Item({ item, s }) {
 function Offer({ x, y, s, icon, cost }) {
   const can = useHotel(st => st.coins >= cost);
   return (
-    <View pointerEvents="none" style={[styles.offer, { left: x * s - 45, top: y * s - 15 }]}>
+    <View pointerEvents="none" style={[styles.offer, { left: x * s - 60, top: y * s - 15 }]}>
       <View style={[styles.offerIn, can && styles.offerOn]}><Icon name={icon} size={15} color="#fff" /><Txt size={13}>{fmt(cost)}</Txt></View>
     </View>
   );
@@ -110,7 +113,7 @@ function Offer({ x, y, s, icon, cost }) {
 export default function HausScene({ s, left, top }) {
   const { guests, rooms, items, floats, drag: dragId, selected, villain, spook, cleaner, hint } = useHaus();
   const fresh = useUi(st => Boolean(st.fresh || st.stilwahl || st.sheet));   // no hints while a colour returns or a menu is open
-  const hs = useHotel(st => st.hotels.nachtruh);
+  const hs = useHotel(st => st.hotels[HAUS]);
   const box = useRef(null);
   const origin = useRef({ x: 0, y: 0 });
   const scale = useRef(s);
@@ -125,9 +128,10 @@ export default function HausScene({ s, left, top }) {
       const ui = useUi.getState();
       // the hotel waits during the film, a puzzle and every full screen
       if (ui.raetsel || ui.buehne || !useHotel.getState().haus.intro) return;
+      haus.halt = Boolean(useUi.getState().sheet);
       step(dt);
       draw(scale.current);
-      drawDieb(scale.current);
+      drawUnfall(scale.current);
     };
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); views.clear(); };
@@ -170,11 +174,11 @@ export default function HausScene({ s, left, top }) {
           useUi.getState().openUpgrade(res.open, index);
           if (res.open === 'room') {
             learn('ausbau');
-            const lvl = useHotel.getState().hotels.nachtruh.rooms[index];
+            const lvl = useHotel.getState().hotels[HAUS].rooms[index];
             const now = traitsOf(index, Math.max(1, lvl)).map(t => TRAITS[t].name).join(', ');
             useUi.setState({ target: { kind: 'room', index, traits: true, text: `Hier ist es ${now}. Gäste mit diesem Wunsch erholen sich schneller und zahlen mehr.` } });
           } else if (res.open === 'reception') {
-            useUi.setState({ target: { kind: 'reception', text: 'Ausbauen lockt schneller neue Gäste an. Knochenbert bringt Gäste ins passende Zimmer, wenn du gerade nicht schaust.' } });
+            useUi.setState({ target: { kind: 'reception', text: 'Ausbauen lockt schneller neue Gäste an. ' + PERSONAL.reception[1] + ' bringt Gäste ins passende Zimmer, wenn du gerade nicht schaust.' } });
           }
         }
       },
@@ -196,23 +200,24 @@ export default function HausScene({ s, left, top }) {
         <Image source={HOUSE} style={{ width: IMG.w * s, height: IMG.h * s }} fadeDuration={0} />
         <Farbe s={s} />
         <Truemmer s={s} />
+        <Morgen s={s} />
         <Wetter s={s} />
         <UnfallImHaus s={s} />
         {ROOMS.map((_, i) => <Room key={i} i={i} s={s} dirty={rooms[i].dirty} taken={rooms[i].taken} wishes={held?.wishes} />)}
         {hs.staff.reception > 0
-          ? <Behind figure="knochenbert" x={LOBBY.desk[0]} foot={LOBBY.desk[1]} cut={LOBBY.deskTop} s={s} />
-          : <Offer x={LOBBY.desk[0]} y={LOBBY.deskTop - 50} s={s} icon="skull" cost={STAFF_HIRE_COST.reception} />}
-        {hs.staff.bar > 0 && <Behind figure="kathi" x={BAR.keeper[0]} foot={BAR.keeper[1]} cut={BAR.counterTop} s={s} />}
+          ? <Behind figure={PERSONAL.reception[0]} x={LOBBY.desk[0]} foot={LOBBY.desk[1]} cut={LOBBY.deskTop} s={s} />
+          : <Offer x={LOBBY.desk[0]} y={LOBBY.deskTop - 50} s={s} icon="skull" cost={STAFF_HIRE_COST.reception * PM} />}
+        {hs.staff.bar > 0 && <Behind figure={PERSONAL.bar[0]} x={BAR.keeper[0]} foot={BAR.keeper[1]} cut={BAR.counterTop} s={s} />}
         {hs.barLevel === 0 && (
           <View style={[styles.closed, { left: BAR.rect[0] * s, top: BAR.rect[1] * s, width: (BAR.rect[2] - BAR.rect[0]) * s, height: (BAR.rect[3] - BAR.rect[1]) * s }]} />
         )}
-        {hs.barLevel === 0 && <Offer x={796} y={1560} s={s} icon="glass-cocktail" cost={barUpgradeCost(0)} />}
-        {hs.attractions.map((l, i) => l === 0 && hs.barLevel > 0 && <Offer key={i} x={ATTRACTIONS[i][0]} y={ATTRACTIONS[i][1]} s={s} icon="hammer" cost={attractionCost(i, 0)} />)}
-        {cleaner && <Walker id="modrine" figure="modrine" s={s} zIndex={15} />}
+        {hs.barLevel === 0 && <Offer x={(BAR.rect[0] + BAR.rect[2]) / 2} y={1560} s={s} icon={HAUS === 'dracula' ? 'glass-wine' : 'glass-cocktail'} cost={barUpgradeCost(0, PM)} />}
+        {hs.attractions.map((l, i) => l === 0 && hs.barLevel > 0 && <Offer key={i} x={ATTRACTIONS[i][0]} y={ATTRACTIONS[i][1]} s={s} icon="hammer" cost={attractionCost(i, 0, PM)} />)}
+        {cleaner && <Walker id="modrine" figure={PERSONAL.cleaner[0]} s={s} zIndex={15} />}
         {guests.map(g => <Guest key={g.id} guest={g} s={s} scare={spook} picked={g.id === held?.id} />)}
-        {villain && <Walker id="sonne" figure={villain.state === 'flieht' ? 'sonnenschein-angst' : 'sonnenschein'} s={s} zIndex={35} />}
+        {villain && <Walker id="sonne" figure={villain.state === 'flieht' ? `${SCHURKE.figur}-angst` : SCHURKE.figur} s={s} zIndex={35} />}
         {villain?.line && (
-          <Animated.View entering={ZoomIn} style={[styles.speech, { right: 90 * s, top: 1500 * s }]}><Text style={styles.speechText}>{villain.line}</Text></Animated.View>
+          <Animated.View entering={ZoomIn} style={[styles.speech, VILLAIN[0] < IMG.w / 2 ? { left: 90 * s, top: 1500 * s } : { right: 90 * s, top: 1500 * s }]}><Text style={styles.speechText}>{villain.line}</Text></Animated.View>
         )}
         <Flug s={s} />
         {items.map(i => <Item key={i.id} item={i} s={s} />)}
@@ -233,7 +238,7 @@ const styles = StyleSheet.create({
   float: { position: 'absolute', width: 180, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', zIndex: 70 },
   item: { position: 'absolute', zIndex: 45 },
   coin: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  offer: { position: 'absolute', width: 90, alignItems: 'center', zIndex: 8 },
+  offer: { position: 'absolute', width: 120, alignItems: 'center', zIndex: 8 },
   offerIn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(28, 20, 52, 0.8)', borderRadius: 13, paddingHorizontal: 9, paddingVertical: 4 },
   offerOn: { backgroundColor: '#1f9a4c' },
   closed: { position: 'absolute', backgroundColor: 'rgba(28, 20, 52, 0.5)', zIndex: 4 },

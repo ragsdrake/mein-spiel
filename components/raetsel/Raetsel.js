@@ -12,16 +12,17 @@ import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import Animated, {
   FadeIn, FadeOut, SlideInDown, SlideOutDown, ZoomIn, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
-import { FIGURES } from '../../assets/haus';
+import { FIGURES, PERSONAL } from '../haus/bilder';
 import { STEINE } from '../../assets/haus/raetsel';
 import { fmt } from '../../game/format';
 import { showRewardedAd } from '../../game/ads';
+import { HAUS } from '../../game/haus/data';
 import { MORE_MOVES, SERIE, wispsFor } from '../../game/haus/herrichten';
 import { learn, unfallGeloest } from '../../game/haus/sim';
 import { bonusVon, naechstes } from '../../game/haus/sonnenhotel';
 import { musik, ton } from '../../game/ton';
 import { boost, finale, gift, moves, newBoard, play, snapshot, solved } from '../../game/raetsel/brett';
-import { getLevel } from '../../game/raetsel/level';
+import { KNOBLAUCH_LEVEL, getLevel } from '../../game/raetsel/level';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
@@ -35,8 +36,20 @@ const buzz = (kind) => { if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.
 const CHEER = { 2: 'Buh!', 3: 'Gruselig!', 4: 'Schaurig schön!', 5: 'Zum Fürchten gut!', 6: 'LEGENDÄR GRUSELIG!' };
 const BOOM = { reihe: 'besen', spalte: 'besen', knall: 'kessel', kugel: 'kugel', alles: 'kugel' };
 /** Level of a takeover or of the poltergeist: tuned like the others, only the look differs. */
-const levelFor = (art, nr) => (art === 'sonne' ? getLevel(naechstes(useHotel.getState().haus)?.level ?? 6) : art === 'polter' ? { ...getLevel(4), tipp: 'Der Poltergeist wirft mit Kisten! Räum sie weg, dann gibt er Ruhe.' } : getLevel(nr));
-const NAME = { netz: 'Spinnweben', kiste: 'Kisten' };
+const levelFor = (art, nr) => {
+  if (art === 'sonne') return getLevel(naechstes(useHotel.getState().haus)?.level ?? 6, 'nachtruh');
+  if (art === 'polter') return { ...getLevel(4, 'nachtruh'), tipp: 'Der Poltergeist wirft mit Kisten! Räum sie weg, dann gibt er Ruhe.' };
+  if (art === 'knoblauch') return { ...getLevel(KNOBLAUCH_LEVEL, 'dracula'), tipp: 'Van Hering hat Knoblauch versteckt! Er wächst, wenn du ihn in Ruhe lässt.' };
+  return getLevel(nr);
+};
+const TITEL = { sonne: 'Übernahme', polter: 'Poltergeist!', knoblauch: 'Knoblauch!' };
+/** The card after a special puzzle. */
+const SIEG = {
+  sonne: { titel: 'BUUUH!', text: 'Dieses Zimmer gehört jetzt den Geistern.', knopf: 'Ansehen' },
+  polter: { bild: 'poltergeist-froh', titel: 'Endlich Ruhe!', text: 'Der Poltergeist ist müde und räumt sogar auf.', knopf: 'Zum Hotel' },
+  knoblauch: { bild: 'graefin-froh', titel: 'Frische Luft!', text: 'Kein Knoblauch mehr. Die Gräfin atmet auf. Obwohl sie gar nicht atmet.', knopf: 'Zur Burg' },
+};
+const NAME = { netz: 'Spinnweben', kiste: 'Kisten', knoblauch: 'Knoblauch' };
 const pictureOf = (goal) => STEINE[goal];
 
 function Goal({ goal, n, place }) {
@@ -64,12 +77,12 @@ function Booster({ kind, on, onPress }) {
   );
 }
 
-/** Kathi watches from the edge of the board and hops when something big happens. */
-function Kathi({ cheer }) {
+/** The barkeeper watches from the edge of the board and hops when something big happens. */
+function Zuschauer({ cheer }) {
   const k = useSharedValue(0);
   useEffect(() => { if (cheer) k.value = withRepeat(withSequence(withTiming(1, { duration: 130 }), withTiming(0, { duration: 150 })), 3); }, [cheer, k]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -20 * k.value }, { rotate: `${5 * k.value}deg` }] }));
-  return <Animated.View style={style}><Image source={FIGURES.kathi} style={styles.kathi} resizeMode="contain" /></Animated.View>;
+  return <Animated.View style={style}><Image source={FIGURES[PERSONAL.bar[0]]} style={styles.wirt} resizeMode="contain" /></Animated.View>;
 }
 
 function Card({ children }) {
@@ -134,7 +147,7 @@ function Game({ width, height, safe, again, mode }) {
   const reserve = Object.values(useHotel(s => s.haus.booster)).some(Boolean);
 
   useEffect(() => { if (globalThis.__haus) globalThis.__haus.raetsel = { b, moves, busy, w: level.w, h: level.h }; }, [b, level]);   // only with #test
-  useEffect(() => { alive.current = true; learn('raetsel'); musik('musik_raetsel'); return () => { alive.current = false; musik('musik_haus'); }; }, []);
+  useEffect(() => { alive.current = true; learn('raetsel'); musik('musik_raetsel'); return () => { alive.current = false; musik(HAUS === 'dracula' ? 'musik_burg' : 'musik_haus'); }; }, []);
   // leaving or losing still counts the stones for the requests, once
   const report = useCallback((won) => {
     if (told.current) return 0;
@@ -166,9 +179,9 @@ function Game({ width, height, safe, again, mode }) {
   const show = useCallback((p, before) => {
     const big = p.effects.filter(e => BOOM[e.kind]), round = p.round, was = Object.fromEntries(before.steine.map(s => [s.i, s]));
     const spots = p.cells.flatMap(i => (was[i] ? [{ i, art: was[i].kind ? was[i].kind.replace(/[HV]$/, '') : was[i].art }] : []));
-    before.kiste.forEach((n, i) => { if (n > p.snap.kiste[i]) spots.push({ i, art: 'kiste' }); });
+    before.kiste.forEach((n, i) => { if (n > p.snap.kiste[i]) spots.push({ i, art: before.knob[i] ? 'knoblauch' : 'kiste' }); });
     before.netz.forEach((n, i) => { if (n > p.snap.netz[i]) spots.push({ i, art: 'netz' }); });
-    const crates = spots.some(x => x.art === 'kiste');
+    const crates = spots.some(x => x.art === 'kiste' || x.art === 'knoblauch');
     const points = p.cells.length * 10 * round + big.length * 50;
     const fresh = [...big.slice(0, 10), { kind: 'splitter', spots, strong: big.length ? 1.4 : 1 }];
     if (p.cells.length) fresh.push({ kind: 'punkte', i: p.cells[Math.floor(p.cells.length / 2)], n: points, round });
@@ -179,7 +192,7 @@ function Game({ width, height, safe, again, mode }) {
     // stones that count for a goal fly to their counter
     const { cell: size } = layout.current, stones = [];
     for (const [goal, n] of Object.entries(before.ziele)) {
-      const hit = spots.filter(x => x.art === goal && (goal !== 'kiste' || p.snap.kiste[x.i] === 0) && (goal !== 'netz' || p.snap.netz[x.i] === 0)).slice(0, Math.min(6, Math.max(0, n - p.snap.ziele[goal])));
+      const hit = spots.filter(x => x.art === goal && ((goal !== 'kiste' && goal !== 'knoblauch') || p.snap.kiste[x.i] === 0) && (goal !== 'netz' || p.snap.netz[x.i] === 0)).slice(0, Math.min(6, Math.max(0, n - p.snap.ziele[goal])));
       const to = orte.current[goal];
       if (to) hit.forEach(x => stones.push({ goal, x: ecke.current.x + (x.i % level.w + 0.5) * size, y: ecke.current.y + (Math.floor(x.i / level.w) + 0.5) * size, tx: to.x, ty: to.y }));
     }
@@ -210,6 +223,8 @@ function Game({ width, height, safe, again, mode }) {
       if (p.type === 'burst') show(p, before);
       if (p.type === 'swap') ton('tausch', { volume: 0.5 });
       if (p.type === 'fall') setTimeout(() => ton('landen', { volume: 0.25, rate: 1.3 }), T.fall - 40);
+      // untouched garlic grows: one more to clear away
+      if (p.type === 'stink') { ton('schleim', { volume: 0.6, rate: 0.8 }); setZiele(z => ('knoblauch' in z ? { ...z, knoblauch: p.snap.ziele.knoblauch } : z)); }
       if (p.type === 'turn') ton('irrlicht', { volume: 0.7 });
       // the big ones get a short moment to be seen
       await sleep(T[p.type] + (p.type === 'burst' && p.effects.length ? 130 : 0));
@@ -229,7 +244,7 @@ function Game({ width, height, safe, again, mode }) {
       await run(finale(b));
       if (!alive.current) return;
       setCoins(won);
-      if (art === 'polter') unfallGeloest();
+      if (art === 'polter' || art === 'knoblauch') unfallGeloest();
       setState('sieg');
       ton('sieg');
       buzz('Heavy');
@@ -281,9 +296,9 @@ function Game({ width, height, safe, again, mode }) {
     setState('spiel');
   };
 
-  // Kathi stands on the board where the screen is tall enough
+  // the barkeeper stands on the board where the screen is tall enough
   const tall = height - safe.top - safe.bottom > 730;
-  const double = async () => { if (await showRewardedAd('doppelt')) { useHotel.getState().earn(coins / (useHotel.getState().isBoosted() ? 2 : 1), 'nachtruh'); setCoins(c => c * 2); setWerbung(w => ({ ...w, doppelt: true })); ton('muenzen'); } };
+  const double = async () => { if (await showRewardedAd('doppelt')) { useHotel.getState().earn(coins / (useHotel.getState().isBoosted() ? 2 : 1), HAUS); setCoins(c => c * 2); setWerbung(w => ({ ...w, doppelt: true })); ton('muenzen'); } };
   const cell = Math.floor(Math.min((width - 20) / level.w, (height - safe.top - safe.bottom - (tall ? 330 : 286)) / level.h));
   const says = aim === 'mopp' ? 'Tippe ein Feld an, das der Mopp wegwischen soll.' : aim ? 'Tippe ein Feld an. Der Wind fegt Reihe und Spalte leer.' : tipp;
   layout.current = { cell };
@@ -292,13 +307,13 @@ function Game({ width, height, safe, again, mode }) {
   const ziel = (goal, x, y) => { orte.current[goal] = { x: x - rand.current, y }; };
   return (
     <View ref={schirm} onLayout={() => schirm.current?.measureInWindow?.((x) => { rand.current = x; })} style={styles.fill}>
-      <LinearGradient colors={art === 'sonne' ? ['#123a5e', '#2f6d8f', '#c98a4a'] : ['#1b1040', '#3a1f6e', '#7a3a78']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={art === 'sonne' ? ['#123a5e', '#2f6d8f', '#c98a4a'] : HAUS === 'dracula' ? ['#1c0a22', '#4a1434', '#8a3a4a'] : ['#1b1040', '#3a1f6e', '#7a3a78']} style={StyleSheet.absoluteFill} />
       <Hintergrund width={width} height={height} blitz={blitz} />
       <View style={{ height: safe.top }} />
       <View style={styles.head}>
         <Pressable onPress={() => leave()} accessibilityLabel="Zurück ins Hotel" style={styles.exit} hitSlop={8}><Icon name="arrow-left-bold" size={24} color="#fff" /></Pressable>
         <View style={styles.title}>
-          <Txt size={19}>{art === 'sonne' ? 'Übernahme' : art === 'polter' ? 'Poltergeist!' : `Rätsel ${level.nr}`}</Txt>
+          <Txt size={19}>{TITEL[art] ?? `Rätsel ${level.nr}`}</Txt>
           <View style={styles.row}><Txt size={13} color="#ffe08a" accessibilityLabel={`${punkte} Punkte`}>{fmt(punkte)} Punkte</Txt>{gaben.length > 0 && art === 'normal' && <View style={styles.serie}><Icon name="fire" size={13} color="#fff" /><Txt size={12}>Serie {gaben.length}</Txt></View>}</View>
           {level.schwer && <View style={styles.hard}><Icon name="skull" size={13} color="#fff" /><Txt size={12}>Knifflig</Txt></View>}
         </View>
@@ -307,7 +322,7 @@ function Game({ width, height, safe, again, mode }) {
       <View style={styles.goals}>{Object.entries(ziele).map(([goal, n]) => <Goal key={goal} goal={goal} n={n} place={ziel} />)}</View>
 
       <View style={styles.stage}>
-        {tall && <Kathi cheer={cheer || state === 'finale'} />}
+        {tall && <Zuschauer cheer={cheer || state === 'finale'} />}
         {says && (
           <Animated.View entering={ZoomIn.springify().damping(12)} exiting={FadeOut.duration(120)} style={styles.bubble}>
             <Text style={styles.says}>{says}</Text>
@@ -334,11 +349,11 @@ function Game({ width, height, safe, again, mode }) {
 
       {state === 'sieg' && art !== 'normal' && (
         <Card>
-          <Image source={FIGURES[art === 'polter' ? 'poltergeist-froh' : `${mode.monster}-buh`]} style={styles.sad} resizeMode="contain" />
-          <Txt size={27} style={styles.center}>{art === 'polter' ? 'Endlich Ruhe!' : 'BUUUH!'}</Txt>
-          <Txt size={16} color="#e6dcff" style={styles.center}>{art === 'polter' ? 'Der Poltergeist ist müde und räumt sogar auf.' : 'Dieses Zimmer gehört jetzt den Geistern.'}</Txt>
+          <Image source={FIGURES[SIEG[art].bild ?? `${mode.monster}-buh`]} style={styles.sad} resizeMode="contain" />
+          <Txt size={27} style={styles.center}>{SIEG[art].titel}</Txt>
+          <Txt size={16} color="#e6dcff" style={styles.center}>{SIEG[art].text}</Txt>
           <View style={styles.prize}><Icon name="circle-multiple" size={22} color="#ffc94a" /><Txt size={20} color="#ffd24a">+{fmt(coins)}</Txt></View>
-          <GameButton grad="green" onPress={() => leave()} style={styles.btn}><Txt size={20}>{art === 'polter' ? 'Zum Hotel' : 'Ansehen'}</Txt></GameButton>
+          <GameButton grad="green" onPress={() => leave()} style={styles.btn}><Txt size={20}>{SIEG[art].knopf}</Txt></GameButton>
         </Card>
       )}
       {state === 'sieg' && art === 'normal' && (
@@ -355,7 +370,7 @@ function Game({ width, height, safe, again, mode }) {
       )}
       {state === 'aus' && (
         <Card>
-          <Image source={FIGURES['gespenst-muede']} style={styles.sad} resizeMode="contain" />
+          <Image source={FIGURES[PERSONAL.traurig]} style={styles.sad} resizeMode="contain" />
           <Txt size={25} style={styles.center}>Keine Züge mehr!</Txt>
           <View style={styles.goals}>{Object.entries(snap.ziele).filter(([, n]) => n > 0).map(([goal, n]) => <Goal key={goal} goal={goal} n={n} />)}</View>
           <GameButton grad="green" onPress={() => { report(false); again(); }} style={styles.btn}><Txt size={20}>Noch mal</Txt></GameButton>
@@ -399,7 +414,7 @@ const styles = StyleSheet.create({
   boosterImg: { width: 56, height: 56 },
   off: { opacity: 0.4 },
   count: { position: 'absolute', right: -7, top: -7, minWidth: 24, height: 24, borderRadius: 12, backgroundColor: '#1f9a4c', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  kathi: { width: 84, height: 105, marginBottom: -5 },
+  wirt: { width: 84, height: 105, marginBottom: -5 },
   says: { fontFamily: FONT, fontSize: 16, lineHeight: 20, color: '#3a2570' },
   bubble: { flex: 1, backgroundColor: '#fff8e6', borderRadius: 16, borderWidth: 3, borderColor: '#ffc94a', padding: 9, marginBottom: 8 },
   back: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(18, 10, 40, 0.72)', alignItems: 'center', justifyContent: 'center', padding: 22, zIndex: 100 },

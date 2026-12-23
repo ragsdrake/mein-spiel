@@ -4,7 +4,7 @@ import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
-import { STILE } from '../../assets/haus/stile';
+import { STILE } from './bilder';
 import { AREAS, STIL_GEMS, STIL_IDS, STIL_NAMEN } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';
 import { ton } from '../../game/ton';

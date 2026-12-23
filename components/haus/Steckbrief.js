@@ -6,13 +6,14 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import Animated, {
   FadeIn, FadeOut, SlideInDown, SlideOutDown, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
-import { FIGURES, FILM } from '../../assets/haus';
+import { FIGURES, FILM } from './bilder';
 import { starsFor } from '../../game/config';
 import { HEALED_BONUS, STORY_AT } from '../../game/haus/data';
 import { SONNE } from '../../game/haus/sonnenhotel';
 import { STORIES } from '../../game/haus/stories';
 import { getHotel } from '../../game/hotels';
 import useHotel from '../../game/store';
+import { BRIEF_AB } from '../../game/haus/haeuser';
 import { ton } from '../../game/ton';
 import Txt from '../hud/Txt';
 import { FONT } from '../hud/theme';
@@ -67,14 +68,21 @@ export default function Logbuch({ onClose, width, height, safe }) {
   const met = useHotel(s => s.haus.met);
   const sonne = useHotel(s => s.haus.sonne) ?? {};
   const stats = useHotel(s => s.stats);
-  const stars = useHotel(s => starsFor(s.hotels.nachtruh.totalEarned));
+  const hotels = useHotel(s => s.hotels);
+  const hier = useHotel(s => s.hausId);
+  const brief = useHotel(s => (s.hausId === 'nachtruh' ? s.haus.kapitel : s.haeuser.nachtruh?.kapitel ?? 0) >= BRIEF_AB || s.hotels.dracula.unlocked);
   const [tab, setTab] = useState(0);
   const [offen, setOffen] = useState(null);
-  const guests = getHotel('nachtruh').guests, healed = guests.filter(g => partsOf(met[g.id]) === 3).length;
+  // the guests of the open house hang in front
+  const guests = [hier, ...['nachtruh', 'dracula'].filter(id => id !== hier && hotels[id].unlocked)].flatMap(id => {
+    const def = getHotel(id), stars = starsFor(hotels[id].totalEarned, def.pm);
+    return def.guests.map((g, i) => ({ ...g, i, known: g.star <= stars }));
+  });
+  const healed = guests.filter(g => partsOf(met[g.id]) === 3).length;
   const w = (width - 42) / 2;
   const listen = [
-    guests.map((g, i) => {
-      const st = STORIES[g.id], n = met[g.id] ?? 0, parts = partsOf(n), known = g.star <= stars;
+    guests.map(({ known, i, ...g }) => {
+      const st = STORIES[g.id], n = met[g.id] ?? 0, parts = partsOf(n);
       return { id: g.id, name: known ? st.name : 'Unbekannt', posen: POSEN(g.id), dunkel: !known, wegen: known ? st.wegen : `Taucht ab ${g.star} ${g.star === 1 ? 'Stern' : 'Sternen'} auf`, lohn: known ? `${LOHN[i]} Taler` : '???', stand: known ? parts : null, stempel: parts === 3 ? 'STAMMGAST' : null, n, parts, st, known };
     }),
     SONNE.map((z, i) => ({ id: z.id, name: z.name, posen: sonne[z.id] ? [`${z.figur}-angst`, z.figur] : [z.figur, z.figur, `${z.figur}-angst`], wegen: `Wohnt im Hotel Sonnenschein, ${z.raum}`, lohn: `${80 + i * 60} Taler`, stempel: sonne[z.id] ? 'GEFLOHEN' : null })),
@@ -82,8 +90,9 @@ export default function Logbuch({ onClose, width, height, safe }) {
       { id: 'dieb', name: 'Langfinger', posen: ['dieb', 'dieb', 'dieb'], wegen: 'Klaut Münzen, Löffel und einmal eine Treppe', lohn: '777 Taler', stempel: stats.unfall ? 'ERTAPPT' : null },
       { id: 'polter', name: 'Rumpels Cousin', posen: ['poltergeist-wild', 'poltergeist-buh'], wegen: 'Wirft mit Kisten, auch mit vollen', lohn: '333 Taler' },
       { id: 'sonne', name: 'Herr Sonnenschein', posen: ['sonnenschein', 'sonnenschein', 'sonnenschein-angst'], wegen: 'Will aus dem Spukhotel einen Smoothie-Pool machen', lohn: '1 Bagger' },
+      { id: 'hering', name: brief ? 'Van Hering' : 'Unbekannt', posen: ['hering', 'hering', 'hering-angst'], dunkel: !brief, wegen: brief ? 'Reißt Vorhänge auf und wirft mit Knoblauch' : 'Riecht nach Knoblauch', lohn: brief ? '1 Fischbrötchen' : '???' },
     ],
-    ['dracula', 'pyramide', 'eispalast'].flatMap(id => getHotel(id).guests.slice(0, 4).map((g, i) => ({ id: id + g.id, name: g.name, posen: [`${['graf', 'koenigin', 'ritter'][i % 3]}-muede`], dunkel: true, wegen: getHotel(id).name, lohn: 'Geplant' }))),
+    [...(hotels.dracula.unlocked ? [] : ['dracula']), 'pyramide', 'eispalast'].flatMap(id => getHotel(id).guests.slice(0, 4).map((g, i) => ({ id: id + g.id, name: g.name, posen: [`${['graf', 'koenigin', 'ritter'][i % 3]}-muede`], dunkel: true, wegen: getHotel(id).name, lohn: 'Geplant' }))),
   ];
   return (
     <Animated.View entering={SlideInDown.duration(260)} exiting={SlideOutDown.duration(200)} style={styles.screen}>

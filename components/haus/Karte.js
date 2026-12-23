@@ -7,13 +7,15 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
-import { FIGURES, FILM } from '../../assets/haus';
+import { FIGURES, FILM } from './bilder';
 import { IMG } from '../../game/haus/data';
-import { doneSteps } from '../../game/haus/herrichten';
+import { TOTAL_STEPS, doneSteps } from '../../game/haus/herrichten';
+import { BRIEF_AB } from '../../game/haus/haeuser';
 import { ANGST, SONNE, SONNE_BONUS, genommen, naechstes } from '../../game/haus/sonnenhotel';
 import { STORIES } from '../../game/haus/stories';
 import { getHotel } from '../../game/hotels';
-import useHotel from '../../game/store';
+import { fmt } from '../../game/format';
+import useHotel, { hausVon } from '../../game/store';
 import { stimme, ton } from '../../game/ton';
 import useUi from '../../game/ui';
 import GameButton from '../hud/GameButton';
@@ -33,23 +35,65 @@ function Kopf({ titel, sub, safe, back = zu }) {
 }
 
 const GEPLANT = [
-  { id: 'dracula',   icon: 'castle',            farbe: ['#5a1030', '#1c0614'], text: '99 Zimmer und kein einziger Gast. Graf Dracula hat uns schon geschrieben.' },
   { id: 'pyramide',  icon: 'triangle',          farbe: ['#8a5a14', '#2a1a06'], text: 'Die Mumien liegen seit 4000 Jahren falsch. Rückenschmerzen!' },
   { id: 'eispalast', icon: 'snowflake-variant', farbe: ['#1a5f8a', '#081c2e'], text: 'Die Yetis schwitzen. Irgendjemand hat die Heizung angelassen.' },
 ];
 
+/** Progress of one house. hausVon() builds a new object every time, so it must not be the selector itself. */
+function useHausVon(id) {
+  const haus = useHotel(s => s.haus), hausId = useHotel(s => s.hausId), haeuser = useHotel(s => s.haeuser);
+  return hausVon({ haus, hausId, haeuser }, id);
+}
+const betrete = (id) => { zu(); useHotel.getState().betrete(id); };
+
+function BurgKarte() {
+  const def = getHotel('dracula');
+  const h = useHausVon('dracula'), kapitel = useHausVon('nachtruh').kapitel;
+  const auf = useHotel(s => s.hotels.dracula.unlocked), hier = useHotel(s => s.hausId === 'dracula');
+  const kann = useHotel(s => s.canUnlockHotel('dracula')), sterne = useHotel(s => s.starsOf(def.unlock.hotel)), coins = useHotel(s => s.coins);
+  const brief = kapitel >= BRIEF_AB;
+  if (auf) {
+    return (
+      <Pressable onPress={() => betrete('dracula')} style={[styles.karte, styles.burg]} accessibilityRole="button" accessibilityLabel="Burg Dracula öffnen">
+        <View style={styles.foto}><Image source={doneSteps(h.renov) > TOTAL_STEPS / 2 ? FILM.burgGlanz : FILM.burgRuine} style={styles.fotoBild} resizeMode="cover" /></View>
+        <View style={[styles.flex, styles.luft]}>
+          <Txt size={18}>Burg Dracula</Txt>
+          <Txt size={13} color="#ffd0d8">Hier zählt der Sonnenaufgang: Vorhang zu, bevor es hell wird! {doneSteps(h.renov)} von {TOTAL_STEPS} Dingen sind wieder ganz.</Txt>
+          {hier && <View style={styles.marke}><Txt size={13}>Hier bist du gerade</Txt></View>}
+        </View>
+      </Pressable>
+    );
+  }
+  const ziele = [
+    [brief, brief ? 'Graf Dracula hat geschrieben' : `Spiele in Nachtruh Kapitel ${BRIEF_AB} zu Ende`],
+    [sterne >= def.unlock.stars, `${def.unlock.stars} Sterne in Nachtruh (${sterne})`],
+    [coins >= def.unlock.coins, `${fmt(def.unlock.coins)} Münzen`],
+  ];
+  return (
+    <View style={[styles.karte, styles.burg]}>
+      <View style={styles.foto}><Image source={FILM.burgRuine} style={[styles.fotoBild, styles.fern]} resizeMode="cover" /><Icon name="lock" size={24} color="#ffc94a" style={styles.schloss} /></View>
+      <View style={[styles.flex, styles.luft]}>
+        <Txt size={18}>Burg Dracula</Txt>
+        <Txt size={13} color="#ffd0d8">99 Zimmer und kein einziger Gast.</Txt>
+        {ziele.map(([ok, text]) => <View key={text} style={styles.reihe}><Icon name={ok ? 'check-circle' : 'circle-outline'} size={16} color={ok ? '#6dff9e' : '#cbb8ff'} /><Txt size={13} color={ok ? '#a8f0c0' : '#fff'}>{text}</Txt></View>)}
+        {brief && kann && <GameButton grad="green" onPress={() => { if (useHotel.getState().unlockHotel('dracula')) { ton('tuer'); betrete('dracula'); } }} style={styles.kaufen}><Txt size={17}>Zur Burg reisen</Txt></GameButton>}
+      </View>
+    </View>
+  );
+}
+
 export function Karte({ safe }) {
-  const h = useHotel(s => s.haus);
+  const h = useHausVon('nachtruh'), hier = useHotel(s => s.hausId === 'nachtruh');
   const n = genommen(h), z = naechstes(h), steps = doneSteps(h.renov), offen = z && steps >= z.ab;
   return (
     <Animated.View entering={SlideInDown.duration(260)} exiting={SlideOutDown.duration(200)} style={styles.screen}>
       <LinearGradient colors={['#141a48', '#2a1f5e', '#123a4a']} style={StyleSheet.absoluteFill} />
-      <Kopf titel="Karte der Nachtwelt" sub="Fünf Häuser. Eines gehört schon dir." safe={safe} />
+      <Kopf titel="Karte der Nachtwelt" sub="Ein Haus nach dem anderen lernt wieder das Gruseln." safe={safe} />
       <ScrollView contentContainerStyle={[styles.liste, { paddingBottom: safe.bottom + 30 }]}>
         <View style={styles.weg} />
-        <Pressable onPress={zu} style={styles.karte} accessibilityRole="button" accessibilityLabel="Spukhotel Nachtruh öffnen">
+        <Pressable onPress={() => betrete('nachtruh')} style={styles.karte} accessibilityRole="button" accessibilityLabel="Spukhotel Nachtruh öffnen">
           <View style={styles.foto}><Image source={FILM.glanz} style={styles.fotoBild} resizeMode="cover" /></View>
-          <View style={styles.flex}><Txt size={18}>Spukhotel Nachtruh</Txt><Txt size={13} color="#d8ccf8">Dein Haus. {steps} von 36 Dingen sind wieder ganz.</Txt></View>
+          <View style={styles.flex}><Txt size={18}>Spukhotel Nachtruh</Txt><Txt size={13} color="#d8ccf8">Dein erstes Haus. {steps} von {TOTAL_STEPS} Dingen sind wieder ganz.</Txt>{hier && <View style={styles.marke}><Txt size={13}>Hier bist du gerade</Txt></View>}</View>
         </Pressable>
         <Pressable onPress={() => useUi.setState({ buehne: 'sonne' })} style={[styles.karte, styles.feind]} accessibilityRole="button" accessibilityLabel="Hotel Sonnenschein ansehen">
           <View style={styles.foto}><Image source={n === SONNE.length ? FILM.nacht : FILM.tag} style={styles.fotoBild} resizeMode="cover" /></View>
@@ -60,6 +104,7 @@ export function Karte({ safe }) {
             {z && <View style={[styles.marke, offen && styles.markeAn]}><Txt size={14}>{offen ? 'Hinüberspuken!' : `Erst ${z.ab} Dinge herrichten (${steps})`}</Txt></View>}
           </View>
         </Pressable>
+        <BurgKarte />
         {GEPLANT.map(p => {
           const def = getHotel(p.id);
           return (
@@ -106,7 +151,7 @@ function Zeiger({ rect: [x0, y0, x1, y1], s }) {
 }
 
 export function Uebernahme({ width, height, safe }) {
-  const h = useHotel(s => s.haus);
+  const h = useHausVon('nachtruh');
   const z = naechstes(h), n = genommen(h), offen = z && doneSteps(h.renov) >= z.ab;
   const [frisch, setFrisch] = useState(null);     // the room that has just turned
   const [wahl, setWahl] = useState(null);
@@ -200,6 +245,9 @@ const styles = StyleSheet.create({
   weg: { position: 'absolute', left: 66, top: 40, bottom: 60, width: 6, borderRadius: 3, backgroundColor: 'rgba(255, 201, 74, 0.35)' },
   karte: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: 'rgba(60, 42, 120, 0.95)', borderRadius: 22, borderWidth: 3, borderColor: '#8a66d8', padding: 10 },
   feind: { backgroundColor: 'rgba(140, 74, 30, 0.95)', borderColor: '#ffb347' },
+  burg: { backgroundColor: 'rgba(110, 22, 50, 0.95)', borderColor: '#e06a7a' },
+  fern: { opacity: 0.55 },
+  kaufen: { alignSelf: 'flex-start', minHeight: 46, justifyContent: 'center', paddingHorizontal: 16 },
   foto: { width: 104, height: 132, borderRadius: 14, borderWidth: 3, borderColor: '#fff', overflow: 'hidden' },
   fotoBild: { width: '100%', height: '100%' },
   umriss: { alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,5 @@
 /**
- * app/haus.js — Spukhotel Nachtruh as a dollhouse.
+ * app/haus.js — the monster hotels as dollhouses: Nachtruh and Burg Dracula.
  * Same save game, menus, quests and events as the main screen; new are the
  * house, the wishes, the guests' stories, the film, the puzzles, the mishaps
  * and the human hotel across the street (game/haus).
@@ -17,12 +17,13 @@ import { KapitelEnde } from '../components/haus/Kapitel';
 import Logbuch from '../components/haus/Steckbrief';
 import StilWahl from '../components/haus/Stil';
 import { StoryPopup } from '../components/haus/Stories';
+import { MorgenBanner } from '../components/haus/Morgen';
 import { KerzenSpiel, RohrSpiel, UnfallBanner } from '../components/haus/Zwischenfall';
 import BuildSheet from '../components/hud/BuildSheet';
 import { AdOverlay, NightSummaryToast, OfflinePopup, StarUpPopup } from '../components/hud/Popups';
 import Raetsel from '../components/raetsel/Raetsel';
 import { applyTempo } from '../game/config';
-import { HAUS_TEMPO, IMG } from '../game/haus/data';
+import { HAUS, HAUS_TEMPO, IMG } from '../game/haus/data';
 import { levelCap } from '../game/haus/herrichten';
 import { klang } from '../game/haus/klang';
 import { resetHaus } from '../game/haus/sim';
@@ -41,6 +42,7 @@ function fit(w, h, below) {
   return { s, left: (w - IMG.w * s) / 2, top: free - IMG.h * s };
 }
 
+/** Mounted afresh for every house: the tables in game/haus/data.js change with it. */
 function Game() {
   const win = useWindowDimensions();
   const safe = useSafeAreaInsets();
@@ -50,9 +52,8 @@ function Game() {
   const intro = useHotel(s => s.haus.intro);
   const buehne = useUi(s => s.buehne);
   const size = { width: w, height: win.height, safe };
-  useSessionTracking();
   useEffect(() => {
-    musik('musik_haus');   // begins with the first touch
+    musik(HAUS === 'dracula' ? 'musik_burg' : 'musik_haus');   // begins with the first touch
     const sub = AppState.addEventListener('change', (st) => anpassen(st === 'active'));
     return () => { sub.remove(); musik(null); };
   }, []);
@@ -67,6 +68,7 @@ function Game() {
         <View style={[styles.puzzle, { bottom: BAR + safe.bottom + 14 }]} pointerEvents="box-none"><PuzzleButton /></View>
         <MissionBanner top={safe.top + 104} />
         <UnfallBanner top={safe.top + 104} />
+        <MorgenBanner top={safe.top + 104} />
         <NightSummaryToast />
         <BuildSheet />
         <StilWahl bottom={safe.bottom} />
@@ -91,6 +93,8 @@ export default function HausScreen() {
   const [loaded, setLoaded] = useState(() => useHotel.persist.hasHydrated());
   const [tempo, setTempo] = useState(false);
   const ready = useHotel(s => s.haus.ready);
+  const hausId = useHotel(s => s.hausId);
+  useSessionTracking();
 
   useEffect(() => {
     // loading may have finished between the first render and this effect
@@ -106,17 +110,17 @@ export default function HausScreen() {
     setTempo(true);
     return () => { undo(); useUi.setState({ dollhouse: false, raetsel: false, buehne: null, stilwahl: null }); useHotel.setState({ roomCap: null }); };
   }, []);
-  // first start, and again after "Spielstand zurücksetzen"
+  // first start of a house, and again after "Spielstand zurücksetzen"
   useEffect(() => {
     if (!loaded || ready) return;
-    useHotel.setState({ activeHotel: 'nachtruh' });
+    useHotel.setState({ activeHotel: hausId });
     resetHaus();
     useUi.getState().closeSheet();
     useHotel.getState().hausStart();
-  }, [loaded, ready]);
-  useEffect(() => { if (loaded && ready) useHotel.getState().hausOpen(); }, [loaded, ready]);
+  }, [loaded, ready, hausId]);
+  useEffect(() => { if (loaded && ready) useHotel.getState().hausOpen(); }, [loaded, ready, hausId]);
 
-  return loaded && tempo && ready ? <Game /> : <View style={styles.page} />;
+  return loaded && tempo && ready ? <Game key={hausId} /> : <View style={styles.page} />;
 }
 
 const styles = StyleSheet.create({

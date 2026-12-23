@@ -12,7 +12,8 @@ ap.add_argument('mode', choices=['grey', 'final']); ap.add_argument('out'); ap.a
 ap.add_argument('--samples', type=int); ap.add_argument('--crop'); ap.add_argument('--save'); ap.add_argument('--no-chars', action='store_true')
 ap.add_argument('--gruppen', action='store_true', help='statt des Bildes: Farbnummern je Raum und Herricht-Schritt (siehe schritte.py)')
 ap.add_argument('--ruine', choices=['basis', 'voll'], help='Haus nach der Sturmnacht, ohne oder mit Truemmern (siehe ruine.py)')
-ap.add_argument('--hotel', choices=['tag', 'nacht'], help='statt Nachtruh das Menschenhotel Sonnenschein (siehe sonnenhotel.py)')
+ap.add_argument('--hotel', choices=['tag', 'nacht', 'burg'], help='statt Nachtruh das Menschenhotel Sonnenschein (siehe sonnenhotel.py) oder Burg Dracula (siehe burg.py)')
+ap.add_argument('--vorhang', choices=['auf', 'zu'], default='auf', help='nur Burg: Fenstervorhaenge')
 A = ap.parse_args()
 random.seed(7); R = random.uniform
 FRONT, BACK = -1.0, 1.0
@@ -461,7 +462,10 @@ def garden():
     for x, w_, h_ in ((-6.4, 0.9, 3.2), (-5.7, 0.6, 4.4), (-7.1, 0.6, 3.6), (6.9, 0.8, 3.4), (7.6, 0.55, 4.6)): box('Schloss', (w_, 0.1, h_), (x, 16.5, 1.4 + h_ / 2), cs, bevel=0); shape('Schlossdach', [(-w_ * 0.7, 0), (w_ * 0.7, 0), (0, 1.2)], 0.1, (x, 16.45, 1.4 + h_), cs, bevel=0); box('Fenster', (0.13, 0.05, 0.24), (x, 16.4, 0.9 + h_), wn, bevel=0)
 
 # ================================================================ Aufbau
-if A.hotel:
+if A.hotel == 'burg':
+    import burg
+    burg.bauen(globals(), A.vorhang == 'zu')
+elif A.hotel:
     import sonnenhotel
     sonnenhotel.bauen(globals(), A.hotel == 'nacht')
 for bau in () if A.hotel else (house, reception, bar, gruft1, gruft2, mondschein, spinnweben, koenigsgruft, turm, garden):

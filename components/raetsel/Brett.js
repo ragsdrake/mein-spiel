@@ -11,7 +11,7 @@ import Animated, {
 import { STEINE } from '../../assets/haus/raetsel';
 import { Blitze, FARBE, Knall, Punkte, Splitter, Strahl } from './Effekte';
 
-export const T = { swap: 150, burst: 230, fall: 300, turn: 420, shuffle: 420 };
+export const T = { swap: 150, burst: 230, fall: 300, turn: 420, shuffle: 420, stink: 380 };
 
 const Stone = memo(function Stone({ art, kind, x, y, from, cell, hint, picked }) {
   const px = useSharedValue(x * cell), py = useSharedValue((from ?? y) * cell), k = useSharedValue(1), sq = useSharedValue(0);
@@ -52,7 +52,7 @@ function Effect({ e, cell, w, h }) {
   return <Blitze from={at(e.i)} to={e.cells.map(at)} cell={cell} />;
 }
 
-function Crate({ n, x, y, cell }) {
+function Crate({ n, knob, x, y, cell }) {
   const k = useSharedValue(0), first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -60,8 +60,8 @@ function Crate({ n, x, y, cell }) {
   }, [n, k]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${k.value * 7}deg` }] }));
   return (
-    <Animated.View exiting={ZoomOut.duration(220)} style={[styles.stone, { left: x * cell, top: y * cell, width: cell, height: cell }]}>
-      <Animated.View style={style}><Image source={STEINE[n > 1 ? 'kiste' : 'kiste-bruch']} style={{ width: cell * 0.98, height: cell * 0.98 }} fadeDuration={0} /></Animated.View>
+    <Animated.View entering={knob ? ZoomIn.duration(300) : undefined} exiting={ZoomOut.duration(220)} style={[styles.stone, { left: x * cell, top: y * cell, width: cell, height: cell }]}>
+      <Animated.View style={style}><Image source={STEINE[knob ? 'knoblauch' : n > 1 ? 'kiste' : 'kiste-bruch']} style={{ width: cell * 0.98, height: cell * 0.98 }} fadeDuration={0} /></Animated.View>
     </Animated.View>
   );
 }
@@ -125,7 +125,7 @@ export default function Brett({ level, snap, from, effects, cell, onSwap, onTap,
               <View style={[styles.web, n > 1 && styles.web2, { width: cell, height: cell }]}><Image source={STEINE.netz} style={{ width: cell, height: cell, opacity: n > 1 ? 1 : 0.8 }} fadeDuration={0} /></View>
             </Animated.View>
           ))}
-          {snap.kiste.map((n, i) => n > 0 && <Crate key={`k${i}`} n={n} x={i % w} y={Math.floor(i / w)} cell={cell} />)}
+          {snap.kiste.map((n, i) => n > 0 && <Crate key={`k${i}`} n={n} knob={snap.knob[i]} x={i % w} y={Math.floor(i / w)} cell={cell} />)}
         </View>
         {effects.map(e => <Effect key={e.key} e={e} cell={cell} w={w} h={h} />)}
       </View>

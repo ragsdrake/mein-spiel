@@ -3,7 +3,7 @@
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { Image, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
-import { FIGURES } from '../../assets/haus';
+import { FIGURES } from './bilder';
 import { HEALED_BONUS } from '../../game/haus/data';
 import { useHaus } from '../../game/haus/sim';
 import { STORIES } from '../../game/haus/stories';

@@ -7,6 +7,7 @@ import re
 from kit import *
 
 BEREICHE = ['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft']
+BURG = ['haus', 'empfang', 'bar', 'kerker', 'turmgemach', 'rot', 'loft', 'ahnen', 'suite']  # burg.py merkt sich den Schritt selbst
 WAND = set('Rueckwand Zwickel Flurwand Flurende Treppe Laeufer Seitenwand Dielen Decke Deckenbalken Leiste Taefelung Taefelleiste Tapete Mauerwerk Bogen Durchgang Tuerblatt Band Tuerring Schild Scheibe Sprossen Stern Mondscheibe Mond Fensterring Koenigssaeule Goldring Schleimfaden Tropfen'.split())
 LICHT = set('Kerze flame Kette LampeGlas LampeHut LampeOben LampeStab LampeUnten Reif Arm Leuchter Saeule PilzStiel Pilzlampe Nachttisch Kessel Tee Blase'.split())
 MOEBEL = {
@@ -19,6 +20,7 @@ DACH = set('Bein Beschlag Dachziegel Faden Giebelwand Hocker Kerze flame Kugel L
 def schritt(o):
     """(Bereich, Schritt 0 bis 3) eines Objekts."""
     n, b = re.sub(r'\.\d+$', '', o.name), o['bereich']
+    if 'schritt' in o: return {'garden': 'haus', 'house': 'haus', 'reception': 'empfang'}.get(b, b), o['schritt']
     if b == 'garden': return 'haus', 0 if n in HIMMEL else 3
     if b == 'house': return 'haus', 2 if n in DACH else 1
     raum = 'empfang' if b == 'reception' else b
@@ -32,7 +34,7 @@ def nummern():
     for o in bpy.data.objects:
         if o.type == 'LIGHT': o.hide_render = True
         if o.type not in ('MESH', 'CURVE'): continue
-        b, s = schritt(o); k = (BEREICHE.index(b), s)
+        b, s = schritt(o); k = ((BURG if 'schritt' in o else BEREICHE).index(b), s)
         if k not in ms:
             m = ms[k] = bpy.data.materials.new(f'nr{k}'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
             e = nt.nodes.new('ShaderNodeEmission'); a = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], a.inputs[0])

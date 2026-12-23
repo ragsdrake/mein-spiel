@@ -4,7 +4,7 @@ import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
-import { FIGURES } from '../../assets/haus';
+import { FIGURES } from './bilder';
 import { KAPITEL, KAPITEL_KRISTALLE, kapitelFertig, kapitelStand, kapitelVon } from '../../game/haus/kapitel';
 import { useHaus } from '../../game/haus/sim';
 import useHotel from '../../game/store';

@@ -12,11 +12,11 @@ import {
 } from '../../game/config';
 import { MILESTONES, currentEvent } from '../../game/events';
 import { fmt, fmtDuration } from '../../game/format';
-import { SERIES_STEP, energyNeeded } from '../../game/haus/data';
+import { HAUS, PM, SERIES_STEP, energyNeeded } from '../../game/haus/data';
 import { greatSpook, useHaus } from '../../game/haus/sim';
 import { auftragDone } from '../../game/haus/auftraege';
 import { openJobs } from '../../game/haus/herrichten';
-import useHotel from '../../game/store';
+import useHotel, { hausVon } from '../../game/store';
 import useUi from '../../game/ui';
 import { genommen, sonneOffen } from '../../game/haus/sonnenhotel';
 import Txt from '../hud/Txt';
@@ -44,18 +44,18 @@ function Coins() {
 
 export function TopLine() {
   const gems = useHotel(s => s.gems);
-  const earned = useHotel(s => s.hotels.nachtruh.totalEarned);
+  const earned = useHotel(s => s.hotels[HAUS].totalEarned);
   const openSheet = useUi(s => s.openSheet);
   const questReady = useHotel(s => s.haus.auftraege.some(a => auftragDone(a, s.stats)));
   const eventReady = useHotel(s => { const e = s.eventProgress(); return MILESTONES.some((m, i) => e.points >= m.points && !e.claimed.includes(i)); });
   const series = useHaus(s => s.series);
   const level = useHotel(s => s.haus.level);
-  const banner = useHaus(s => Boolean(s.unfall));
+  const banner = useHaus(s => Boolean(s.unfall || (s.tag && s.tag.phase !== 'nacht')));
   const mission = useHaus(s => Boolean(s.mission));   // searching needs the whole house
-  const map = useHotel(s => s.haus.level > 0);
-  const mapReady = useHotel(s => sonneOffen(s.haus));
+  const map = useHotel(s => s.haus.level > 0 || s.hausId !== 'nachtruh');
+  const mapReady = useHotel(s => sonneOffen(hausVon(s, 'nachtruh')));
   const taken = useHotel(s => genommen(s.haus));
-  const stars = starsFor(earned);
+  const stars = starsFor(earned, PM);
   const ev = currentEvent();
   return (
     <View pointerEvents="box-none">
@@ -63,7 +63,7 @@ export function TopLine() {
         <Coins />
         <View style={[styles.pill, styles.stars]} accessibilityLabel={`${stars} von 5 Sternen`}>
           <View style={styles.row}>{[0, 1, 2, 3, 4].map(i => <Icon key={i} name="star" size={15} color={i < stars ? '#ffc94a' : 'rgba(255,255,255,0.28)'} />)}</View>
-          <View style={styles.bar}><View style={[styles.fill, { width: `${Math.round(starProgress(earned) * 100)}%` }]} /></View>
+          <View style={styles.bar}><View style={[styles.fill, { width: `${Math.round(starProgress(earned, PM) * 100)}%` }]} /></View>
         </View>
         <Pressable style={styles.pill} onPress={() => openSheet('shop')} accessibilityLabel="Kristall-Shop">
           <Icon name="diamond-stone" size={19} color="#c79bff" /><Txt size={17}>{gems}</Txt>
@@ -71,7 +71,7 @@ export function TopLine() {
         <Pressable style={styles.gear} onPress={() => openSheet('settings')} accessibilityLabel="Einstellungen" hitSlop={6}><Icon name="cog" size={22} color="#fff" /></Pressable>
       </View>
       <View style={styles.kapitel}><KapitelZeile /></View>
-      {(stars > 0 || level > 0) && !mission && (
+      {(stars > 0 || level > 0 || map) && !mission && (
         <View style={[styles.side, banner && styles.sideLow]} pointerEvents="box-none">
           <Pressable style={styles.round} onPress={() => openSheet('quests')} accessibilityLabel="Aufträge"><Icon name="clipboard-check" size={24} color="#fff" />{questReady && <View style={styles.dot} />}</Pressable>
           <Pressable style={[styles.round, { backgroundColor: ev.dark }]} onPress={() => openSheet('event')} accessibilityLabel={`Event ${ev.name}`}><Icon name={ev.icon} size={24} color="#fff" />{eventReady && <View style={styles.dot} />}</Pressable>
@@ -137,12 +137,12 @@ function SpookButton() {
 export function BottomLine({ openAlbum }) {
   const openSheet = useUi(s => s.openSheet);
   const coins = useHotel(s => s.coins);
-  const h = useHotel(s => s.hotels.nachtruh);
+  const h = useHotel(s => s.hotels[HAUS]);
   const job = useHotel(s => openJobs(s.haus.renov).some(j => j.cost <= s.haus.licht));
   const call = useHaus(s => s.hint?.key === 'herrichten');
   const stories = useHaus(s => s.story);
-  const staff = ['cleaner', 'reception', 'bar'].some(r => h.staff[r] === 0 && coins >= STAFF_HIRE_COST[r] && (r !== 'bar' || h.barLevel > 0));
-  const ops = coins >= Math.min(barUpgradeCost(h.barLevel), receptionUpgradeCost(h.receptionLevel));
+  const staff = ['cleaner', 'reception', 'bar'].some(r => h.staff[r] === 0 && coins >= STAFF_HIRE_COST[r] * PM && (r !== 'bar' || h.barLevel > 0));
+  const ops = coins >= Math.min(barUpgradeCost(h.barLevel, PM), receptionUpgradeCost(h.receptionLevel, PM));
   return (
     <View style={styles.bottom}>
       <Tab icon="format-paint" label="Herrichten" onPress={() => openSheet('herrichten')} dot={job} call={call} />

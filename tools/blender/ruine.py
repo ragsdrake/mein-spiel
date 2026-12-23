@@ -22,13 +22,13 @@ def _staub(m):
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(ad.outputs[0], mx.inputs['Factor']); nt.links.new(hs.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (0.150, 0.150, 0.175, 1); nt.links.new(mx.outputs[2], inp)
 
 def verfallen(H):
-    weg = ('Vollmond', 'Krater', 'Himmelsstern', 'flame', 'Irrlicht', 'Strahl', 'Fenster')
+    weg = ('Vollmond', 'Krater', 'Himmelsstern', 'flame', 'Irrlicht', 'Strahl', 'Fenster', 'Flugmaus')
     for o in list(bpy.data.objects):
         n = o.name.split('.')[0]
         if n in weg: bpy.data.objects.remove(o, do_unlink=True)
     for l in H['LAMPS']: bpy.data.objects.remove(l, do_unlink=True)
     for m in list(bpy.data.materials):
-        if m.name.startswith('fl_huegel') or m.name == 'fl_schloss': continue
+        if m.name.startswith(('fl_huegel', 'fl_tanne')) or m.name == 'fl_schloss': continue
         if m.name.startswith('fl_') and m.use_nodes:  # erloschenes Glas
             b = m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Strength'].default_value = 0; b.inputs['Base Color'].default_value = (0.035, 0.045, 0.075, 1); b.inputs['Roughness'].default_value = 0.35; b.inputs['Specular IOR Level'].default_value = 0.5; continue
         if m.name in ('himmel', 'vollmond'): continue
@@ -69,7 +69,7 @@ def truemmer(H):
         for o in set(bpy.data.objects) - t[0]: o['bereich'] = 'schutt'
     for name, (x0, x1, z, h) in H['ROOMS'].items():
         w = x1 - x0; m = (x0 + x1) / 2; s = 1 if rr.random() < 0.5 else -1
-        if name == 'gruft1': continue  # das eine heile Zimmer
+        if name == H.get('HEIL', 'gruft1'): continue  # das eine heile Zimmer
         # abgestuerzter Deckenbalken quer durch den Raum
         a = 0.50 + 0.10 * rr.random(); L = min(w * 0.92, (h - 0.25) / sin(a)); box('Balken', (L, 0.20, 0.20), (m + s * w * 0.03, -0.72, z + 0.14 + L * sin(a) / 2), alt, (0, s * a, 0), 0.035)
         for k in (0.2, 0.62): box('Balkenband', (0.09, 0.22, 0.22), (m + s * w * 0.03 - L * (k - 0.5) * cos(a) * s, -0.72, z + 0.14 + L * sin(a) / 2 - L * (0.5 - k) * sin(a)), eisen, (0, s * a, 0), 0.01)
@@ -79,11 +79,20 @@ def truemmer(H):
         zacken(m + s * w * 0.20, z + h * 0.66, 0.78, 0.60); riss(m - s * w * 0.12, z + h * 0.88, 1.0, -1.4); riss(m + s * w * 0.40, z + h * 0.60, 0.7, -1.7)
         for c, (a0, a1) in ((x0 + 0.02, (-pi / 2, 0)), (x1 - 0.02, (pi, pi * 1.5))): web(c, z + h - 0.02, U(0.6, 0.95), a0, a1, -0.80, 6)
         many('Deckenrest', [((0.07, 0.10, U(0.18, 0.5)), (m + s * w * k, -0.5, z + h - 0.14), U(-0.25, 0.25)) for k in (-0.10, 0.02, 0.10, 0.17)], alt, 0.01)
-    fahne(-0.4, 3.0, 0.55, 0.8, (0.33, 0.10, 0.12)); fahne(1.9, 7.9, 0.6, 0.9, (0.30, 0.09, 0.16)); fahne(1.35, 5.5, 0.5, 0.7, (0.14, 0.25, 0.14))
+    for f in H.get('FAHNEN', [(-0.4, 3.0, 0.55, 0.8, (0.33, 0.10, 0.12)), (1.9, 7.9, 0.6, 0.9, (0.30, 0.09, 0.16)), (1.35, 5.5, 0.5, 0.7, (0.14, 0.25, 0.14))]): fahne(*f)
     # verriegelte Tueren: gekreuzte Bretter
-    for dx, dz in ((0.46, 3.40), (-0.02, 5.88), (1.16, 5.88), (0.30, 8.36), (1.58, 8.36), (1.24, 0.62)):
+    for dx, dz in H['TUEREN'][:1] + H['TUEREN'][2:] if 'HEIL' in H else ((0.46, 3.40), (-0.02, 5.88), (1.16, 5.88), (0.30, 8.36), (1.58, 8.36), (1.24, 0.62)):
         for s in (-1, 1): brett(dx, BACK - 0.24 - 0.03 * s, dz + 0.72, 1.12, s * 0.55, 0.15)
         for s in (-1, 1): nagel(dx + s * 0.42, BACK - 0.31, dz + 0.72 + s * 0.26); nagel(dx + s * 0.42, BACK - 0.31, dz + 0.72 - s * 0.26)
+    if 'DACHSCHADEN' in H:
+        H['DACHSCHADEN'](H, brett, nagel, loch, alt, U, many, shape, haufen, H['tint']('ziegelbruch', (0.24, 0.05, 0.06), scale=3, rough=0.8, amt=0.35))
+        haufen(-0.9, 0.02, 2.2, 0.55, 40, -3.0); haufen(-3.4, 0.02, 1.4, 0.5, 26, -3.0); haufen(3.0, 0.02, 1.2, 0.34, 16, -3.0)
+        for x, y, l, a in ((-0.4, -3.25, 1.7, 0.42), (-1.5, -3.2, 1.3, -0.62), (-3.2, -3.35, 1.5, 0.5)): brett(x, y, 0.42, l, a, 0.16, 0.06)
+        weiss = mat('schild_weiss', (0.70, 0.68, 0.62), 0.6); rot = mat('schild_rot', (0.50, 0.05, 0.03), 0.6); sx = 0.75
+        [box('Schildpfosten', (0.09, 0.07, 1.25), (sx + s * 0.62, -3.35, 0.62), alt) for s in (-1, 1)]; box('Schildtafel', (1.62, 0.06, 0.66), (sx, -3.41, 1.06), alt, (0, -0.06, 0), 0.02); box('Schildflaeche', (1.50, 0.02, 0.54), (sx, -3.445, 1.06), weiss, (0, -0.06, 0), 0.01)
+        for text, gr, zz, d in (('0 GÄSTE', 0.31, 1.06, 0.007), ('seit 100 Jahren', 0.135, 0.87, 0.003)):
+            c = bpy.data.curves.new('Schrift', 'FONT'); c.body = text; c.size = gr; c.align_x = 'CENTER'; c.extrude = 0.012; c.offset = d; o = bpy.data.objects.new('Schrift', c); o.location = (sx, -3.46, zz); o.rotation_euler = (pi / 2, -0.06, 0); link(o, rot)
+        return
     # Dach: Loecher, blanke Sparren, Bretter vor dem Dachboden
     def dachloch(x, z, w, h, y, kipp=0.0, n=11):
         p = [(w / 2 * cos(a) * q, h / 2 * sin(a) * q) for a, q in ((2 * pi * i / n, U(0.72, 1.15)) for i in range(n))]
