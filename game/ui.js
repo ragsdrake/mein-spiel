@@ -11,6 +11,10 @@ const useUi = create((set) => ({
   target:    null,
   /** True while app/haus.js is open. */
   dollhouse: false,
+  /** The puzzle covers the house; the hotel waits meanwhile. */
+  raetsel:   false,
+  /** Job just done in the house: { area, step, cost, name, key } — its colour floods in. */
+  fresh:     null,
   /** Rewarded-ad placeholder: { placement, resolve } while "playing". */
   ad:        null,
   openSheet: (tab, focusRoom = null) => set({ sheet: tab, focusRoom }),

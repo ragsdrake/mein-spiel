@@ -22,6 +22,7 @@ import useUi from '../../game/ui';
 import Txt from '../hud/Txt';
 import { FONT } from '../hud/theme';
 import { Behind, Guest, Walker } from './Figures';
+import { Farbe, Flug } from './Farbe';
 import HintLayer from './HintLayer';
 import { Room } from './Rooms';
 import { place, views } from './views';
@@ -61,7 +62,7 @@ function Float({ f, s }) {
   const k = useSharedValue(0);
   useEffect(() => { k.value = withTiming(1, { duration: f.kind === 'jackpot' ? 2300 : 1200 }); }, [k, f.kind]);
   const style = useAnimatedStyle(() => ({ opacity: k.value < 0.7 ? 1 : (1 - k.value) / 0.3, transform: [{ translateY: -46 * k.value }, { scale: Math.min(1, 0.5 + k.value * 5) }] }));
-  const color = { perfekt: '#8dffb0', gut: '#ffe08a', naja: '#ffb0a6', coin: '#ffd24a', jackpot: '#ffd24a', info: '#fff' }[f.kind];
+  const color = { perfekt: '#8dffb0', gut: '#ffe08a', naja: '#ffb0a6', coin: '#ffd24a', jackpot: '#ffd24a', info: '#fff', kalt: '#9fd4ff' }[f.kind];
   const money = f.kind === 'coin' || f.kind === 'jackpot';
   return (
     <Animated.View pointerEvents="none" style={[styles.float, { left: f.x * s - 90, top: f.y * s - 14 }, style]}>
@@ -80,7 +81,7 @@ function Item({ item, s }) {
   return (
     <Animated.View pointerEvents="none" entering={ZoomIn} exiting={FadeOut.duration(150)} style={[styles.item, { left: item.x * s - 17, top: (item.y - 24) * s - 17 }]}>
       <Animated.View style={[styles.coin, { backgroundColor: tip ? '#f0b429' : ev.dark }, style]}>
-        <Icon name={tip ? 'hand-coin' : ev.icon} size={21} color="#fff" />
+        <Icon name={item.icon ?? (tip ? 'hand-coin' : ev.icon)} size={21} color="#fff" />
       </Animated.View>
     </Animated.View>
   );
@@ -98,6 +99,7 @@ function Offer({ x, y, s, icon, cost }) {
 
 export default function HausScene({ s, left, top }) {
   const { guests, rooms, items, floats, drag: dragId, selected, villain, spook, cleaner, hint } = useHaus();
+  const fresh = useUi(st => st.fresh);   // no hints while a colour returns
   const hs = useHotel(st => st.hotels.nachtruh);
   const box = useRef(null);
   const origin = useRef({ x: 0, y: 0 });
@@ -110,6 +112,7 @@ export default function HausScene({ s, left, top }) {
       raf = requestAnimationFrame(frame);
       const dt = last == null ? 0.016 : Math.min(0.25, (ts - last) / 1000);
       last = ts;
+      if (useUi.getState().raetsel) return;   // the hotel waits during a puzzle
       step(dt);
       draw(scale.current);
     };
@@ -177,6 +180,7 @@ export default function HausScene({ s, left, top }) {
     <View ref={box} onLayout={measure} style={[styles.stage, { left, top, width: IMG.w * s, height: IMG.h * s }]} {...pan.panHandlers}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shakeStyle]}>
         <Image source={HOUSE} style={{ width: IMG.w * s, height: IMG.h * s }} fadeDuration={0} />
+        <Farbe s={s} />
         {ROOMS.map((_, i) => <Room key={i} i={i} s={s} dirty={rooms[i].dirty} taken={rooms[i].taken} wishes={held?.wishes} />)}
         {hs.staff.reception > 0
           ? <Behind figure="knochenbert" x={LOBBY.desk[0]} foot={LOBBY.desk[1]} cut={LOBBY.deskTop} s={s} />
@@ -193,6 +197,7 @@ export default function HausScene({ s, left, top }) {
         {villain?.line && (
           <Animated.View entering={ZoomIn} style={[styles.speech, { right: 90 * s, top: 1500 * s }]}><Text style={styles.speechText}>{villain.line}</Text></Animated.View>
         )}
+        <Flug s={s} />
         {items.map(i => <Item key={i.id} item={i} s={s} />)}
         {floats.map(f => <Float key={f.id} f={f} s={s} />)}
         {spook && (
@@ -200,7 +205,7 @@ export default function HausScene({ s, left, top }) {
             <Animated.View entering={ZoomIn.springify().damping(6)} style={{ marginBottom: 760 * s }}><Txt size={76} color="#d9c4ff">BUUUH!</Txt></Animated.View>
           </Animated.View>
         )}
-        {hint && <HintLayer hint={hint} s={s} left={left} />}
+        {hint && !fresh && <HintLayer hint={hint} s={s} left={left} />}
       </Animated.View>
     </View>
   );

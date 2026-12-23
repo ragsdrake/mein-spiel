@@ -45,7 +45,7 @@ function useStation(target) {
     return {
       title: def.rooms[i], icon: 'bed-king', color: '#b04ac8',
       text: 'Gemütliches Zimmer für müde Gäste. Jede Stufe erhöht den Preis pro Nacht.',
-      level: lvl, max: ROOM_MAX_LEVEL, locked: lvl === 0,
+      level: lvl, max: ROOM_MAX_LEVEL, cap: store.roomCap?.(i), locked: lvl === 0,
       unlockCost: roomUnlockCost(i, pm), canUnlock: i === 0 || h.rooms[i - 1] > 0,
       cost: (l) => roomUpgradeCost(i, l, pm),
       statA: ['PREIS PRO NACHT', (l) => fmt(roomPrice(l, pm) * (1 + bonusRooms))],
@@ -106,6 +106,7 @@ export default function UpgradeCard() {
 
 function Card({ target }) {
   const closeSheet = useUi(s => s.closeSheet);
+  const openSheet = useUi(s => s.openSheet);
   const coins = useHotel(s => s.coins);
   const def = useHotel(s => s.activeDef());
   const staffLvl = useHotel(s => s.hotels[s.activeHotel].staff);
@@ -118,13 +119,14 @@ function Card({ target }) {
   let n = 0;
   let total = 0;
   const want = mult === 'max' ? 99 : mult;
-  while (n < want && st.level + n < st.max) {
+  const top = Math.min(st.max, st.cap ?? st.max);   // furniture limits the level (dollhouse)
+  while (n < want && st.level + n < top) {
     const c = st.cost(st.level + n);
     if (mult === 'max' && total + c > coins) break;
     total += c;
     n++;
   }
-  if (mult === 'max' && n === 0 && st.level < st.max) { n = 1; total = st.cost(st.level); }
+  if (mult === 'max' && n === 0 && st.level < top) { n = 1; total = st.cost(st.level); }
   const nextLevel = Math.min(st.max, st.level + Math.max(1, n));
   const canBuy = n > 0 && coins >= total;
 
@@ -183,6 +185,11 @@ function Card({ target }) {
         </Pressable>
       ) : st.level >= st.max ? (
         <View style={[styles.buyBtn, styles.maxBtn]}><Text style={styles.buyText}>MAXIMALE STUFE</Text></View>
+      ) : st.level >= top ? (
+        <Pressable onPress={() => openSheet('herrichten')} style={({ pressed }) => [styles.buyBtn, styles.capBtn, pressed && styles.pressed]}>
+          <Text style={styles.buyText}>ERST HERRICHTEN</Text>
+          <Text style={styles.capText}>Neue Möbel erlauben Stufe {st.level + 1}</Text>
+        </Pressable>
       ) : (
         <View style={styles.buyRow}>
           <View style={styles.multCol}>
@@ -285,6 +292,8 @@ const styles = StyleSheet.create({
   },
   buyOff: { backgroundColor: '#b8b4c8', borderBottomColor: '#9894a8' },
   maxBtn: { backgroundColor: '#f0a020', borderBottomColor: '#c07a10' },
+  capBtn: { backgroundColor: '#12958a', borderBottomColor: '#0c6b63' },
+  capText: { fontFamily: FONT, fontSize: 14, color: '#d5fff8' },
   buyText: { fontFamily: FONT, fontSize: 20, color: '#fff' },
   buyPrice: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   buyPriceText: { fontFamily: FONT, fontSize: 16, color: '#fff' },

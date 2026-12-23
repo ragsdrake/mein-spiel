@@ -35,7 +35,7 @@ const server = http.createServer((q, r) => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   if (process.env.ENERGIE) await p.evaluate(() => { globalThis.__haus.useHotel.getState().hausPatch({ energy: 38 }); });
-  if (process.env.MUENZEN) await p.evaluate((n) => { const S = globalThis.__haus.useHotel; S.setState({ coins: n }); const g = S.getState(); for (let i = 2; i < 6; i++) g.unlockRoom(i); g.upgradeBar(); ['reception', 'cleaner', 'bar'].forEach(r => g.upgradeStaff(r)); for (let i = 0; i < 6; i++) for (let k = 0; k < 5; k++) g.upgradeRoom(i); g.earn(17000, 'nachtruh'); g.dismissStarUp(); }, Number(process.env.MUENZEN));
+  if (process.env.MUENZEN) await p.evaluate((n) => { const S = globalThis.__haus.useHotel; S.setState({ coins: n }); const g = S.getState(); g.hausPatch({ renov: Object.fromEntries(['haus', 'empfang', 'bar', 'gruft1', 'gruft2', 'mondschein', 'spinnweben', 'turm', 'koenigsgruft'].map(a => [a, 4])), level: 30 }); S.setState(s => ({ hotels: { ...s.hotels, nachtruh: { ...s.hotels.nachtruh, rooms: [1, 1, 1, 1, 1, 1] } } })); g.upgradeBar(); ['reception', 'cleaner', 'bar'].forEach(r => g.upgradeStaff(r)); for (let i = 0; i < 6; i++) for (let k = 0; k < 5; k++) g.upgradeRoom(i); g.earn(17000, 'nachtruh'); g.dismissStarUp(); }, Number(process.env.MUENZEN));
   const seen = new Set(); const once = async (k) => { if (!seen.has(k)) { seen.add(k); await shot(k); } };
   const end = Date.now() + Number(secs) * 1000; let last, dragged = 0, assigned = 0;
   while (Date.now() < end) {
@@ -68,7 +68,7 @@ const server = http.createServer((q, r) => {
   // jedes Menue einmal oeffnen, dabei darf nichts weiss werden
   await p.evaluate(() => { const S = globalThis.__haus.useHotel; S.setState({ event: { key: null, points: 0, claimed: [], seen: null, trophies: 0 } }); });
   const leer = [];
-  for (const sheet of ['rooms', 'ops', 'staff', 'quests', 'shop', 'settings', 'event']) {
+  for (const sheet of ['herrichten', 'rooms', 'ops', 'staff', 'quests', 'shop', 'settings', 'event']) {
     await p.evaluate(x => globalThis.__haus.useUi.getState().openSheet(x), sheet); await p.waitForTimeout(350); if (sheet === 'event') await shot('event');
     if (!(await p.getByText('SPUK').count())) leer.push(sheet);
   }

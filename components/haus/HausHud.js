@@ -2,10 +2,11 @@
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
+import { STEINE } from '../../assets/haus/raetsel';
 import {
   STAFF_HIRE_COST, barUpgradeCost, receptionUpgradeCost, starProgress, starsFor,
 } from '../../game/config';
@@ -13,7 +14,8 @@ import { MILESTONES, currentEvent } from '../../game/events';
 import { fmt, fmtDuration } from '../../game/format';
 import { SERIES_STEP, energyNeeded } from '../../game/haus/data';
 import { greatSpook, useHaus } from '../../game/haus/sim';
-import { questDone } from '../../game/quests';
+import { auftragDone } from '../../game/haus/auftraege';
+import { openJobs } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import Txt from '../hud/Txt';
@@ -42,9 +44,10 @@ export function TopLine() {
   const gems = useHotel(s => s.gems);
   const earned = useHotel(s => s.hotels.nachtruh.totalEarned);
   const openSheet = useUi(s => s.openSheet);
-  const questReady = useHotel(s => s.quests.some(q => questDone(q, s.stats)));
+  const questReady = useHotel(s => s.haus.auftraege.some(a => auftragDone(a, s.stats)));
   const eventReady = useHotel(s => { const e = s.eventProgress(); return MILESTONES.some((m, i) => e.points >= m.points && !e.claimed.includes(i)); });
   const series = useHaus(s => s.series);
+  const level = useHotel(s => s.haus.level);
   const stars = starsFor(earned);
   const ev = currentEvent();
   return (
@@ -60,7 +63,7 @@ export function TopLine() {
         </Pressable>
         <Pressable style={styles.gear} onPress={() => openSheet('settings')} accessibilityLabel="Einstellungen" hitSlop={6}><Icon name="cog" size={22} color="#fff" /></Pressable>
       </View>
-      {stars > 0 && (
+      {(stars > 0 || level > 0) && (
         <View style={styles.side} pointerEvents="box-none">
           <Pressable style={styles.round} onPress={() => openSheet('quests')} accessibilityLabel="Aufträge"><Icon name="clipboard-check" size={24} color="#fff" />{questReady && <View style={styles.dot} />}</Pressable>
           <Pressable style={[styles.round, { backgroundColor: ev.dark }]} onPress={() => openSheet('event')} accessibilityLabel={`Event ${ev.name}`}><Icon name={ev.icon} size={24} color="#fff" />{eventReady && <View style={styles.dot} />}</Pressable>
@@ -75,9 +78,28 @@ export function TopLine() {
   );
 }
 
-function Tab({ icon, label, onPress, dot }) {
+/** The way into the puzzle, with the wisps waiting to be spent. */
+export function PuzzleButton() {
+  const level = useHotel(s => s.haus.level);
+  const licht = useHotel(s => s.haus.licht);
+  const call = useHaus(s => s.hint?.key === 'raetsel');
+  const k = useSharedValue(1);
+  useEffect(() => { k.value = call ? withRepeat(withSequence(withTiming(1.16, { duration: 380 }), withTiming(1, { duration: 380 })), -1) : withTiming(1); }, [call, k]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: k.value }] }));
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
+    <Animated.View style={style}>
+      <Pressable onPress={() => { useUi.getState().closeSheet(); useUi.setState({ raetsel: true }); }} accessibilityRole="button" accessibilityLabel={`Rätsel ${level + 1} spielen`} style={({ pressed }) => [styles.puzzle, pressed && styles.pressed]}>
+        <Icon name="puzzle" size={30} color="#fff" />
+        <Txt size={12}>Rätsel {level + 1}</Txt>
+        {licht > 0 && <View style={styles.licht}><Image source={STEINE.irrlicht} style={styles.lichtImg} /><Txt size={14}>{licht}</Txt></View>}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function Tab({ icon, label, onPress, dot, call }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.tab, call && styles.tabCall, pressed && styles.pressed]}>
       <Icon name={icon} size={25} color="#ffe9c4" />
       <Txt size={12} color="#ffe9c4">{label}</Txt>
       {dot ? <View style={styles.dot} /> : null}
@@ -107,12 +129,14 @@ export function BottomLine({ openAlbum }) {
   const openSheet = useUi(s => s.openSheet);
   const coins = useHotel(s => s.coins);
   const h = useHotel(s => s.hotels.nachtruh);
+  const job = useHotel(s => openJobs(s.haus.renov).some(j => j.cost <= s.haus.licht));
+  const call = useHaus(s => s.hint?.key === 'herrichten');
   const stories = useHaus(s => s.story);
   const staff = ['cleaner', 'reception', 'bar'].some(r => h.staff[r] === 0 && coins >= STAFF_HIRE_COST[r] && (r !== 'bar' || h.barLevel > 0));
   const ops = coins >= Math.min(barUpgradeCost(h.barLevel), receptionUpgradeCost(h.receptionLevel));
   return (
     <View style={styles.bottom}>
-      <Tab icon="bed-king" label="Zimmer" onPress={() => openSheet('rooms')} />
+      <Tab icon="format-paint" label="Herrichten" onPress={() => openSheet('herrichten')} dot={job} call={call} />
       <Tab icon="storefront" label="Betrieb" onPress={() => openSheet('ops')} dot={ops} />
       <SpookButton />
       <Tab icon="account-tie" label="Personal" onPress={() => openSheet('staff')} dot={staff} />
@@ -136,7 +160,11 @@ const styles = StyleSheet.create({
   bottom: {
     flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: 64, backgroundColor: '#2a1a54', borderTopWidth: 3, borderTopColor: '#5a3aa0', paddingBottom: 5,
   },
-  tab: { width: 64, height: 52, alignItems: 'center', justifyContent: 'center' },
+  puzzle: { width: 76, height: 76, borderRadius: 22, backgroundColor: '#e0671c', borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  licht: { position: 'absolute', top: -12, right: -6, flexDirection: 'row', alignItems: 'center', backgroundColor: '#0f7d73', borderRadius: 13, borderWidth: 2, borderColor: '#fff', paddingRight: 7, height: 27 },
+  lichtImg: { width: 24, height: 24 },
+  tabCall: { backgroundColor: '#12958a', borderRadius: 14 },
+  tab: { width: 68, height: 52, alignItems: 'center', justifyContent: 'center' },
   spook: {
     width: 78, height: 78, borderRadius: 39, backgroundColor: '#443070', borderWidth: 4, borderColor: '#8a66d8', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },

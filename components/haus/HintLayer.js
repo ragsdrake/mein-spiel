@@ -16,6 +16,9 @@ const TEXT = {
   putzen: 'Igitt, Schleim! Tippe das Zimmer an.',
   bar:    'Durst! Tippe den Gast an der Bar an.',
   ausbau: 'Genug Münzen! Tippe das Zimmer an und bau es aus.',
+  raetsel: 'Alles grau! Löse ein Rätsel und fang ein Irrlicht. Es bringt die Farbe zurück!',
+  herrichten: 'Du hast ein Irrlicht! Tippe unten auf Herrichten.',
+  auftrag: 'Ein Auftrag ist fertig! Hol dir links oben die Belohnung.',
   spuk:   'Herr Sonnenschein will das Haus abreißen! Drück unten auf SPUK!',
 };
 
@@ -37,7 +40,7 @@ export default function HintLayer({ hint, s, left }) {
     ? { transform: [{ translateX: fx + (tx - fx) * k.value }, { translateY: fy + (ty - fy) * k.value }] }
     : { transform: [{ translateX: fx }, { translateY: fy + 10 * k.value }] }));
   // the sentence sits just below (or above) what it talks about
-  const textY = drags ? 850 * s : key === 'spuk' ? 1290 * s : key === 'buh' ? fy + 74 : key === 'bar' ? fy - 150 : fy + 82;
+  const textY = key === 'auftrag' ? 560 * s : key === 'raetsel' || key === 'herrichten' ? 1290 * s : drags ? 850 * s : key === 'spuk' ? 1290 * s : key === 'buh' ? fy + 74 : key === 'bar' ? fy - 150 : fy + 82;
   return (
     <View pointerEvents="none" style={styles.layer}>
       {from && <Animated.View style={[styles.hand, hand]}><Icon name="hand-pointing-up" size={46} color="#fff" style={styles.shadow} /></Animated.View>}

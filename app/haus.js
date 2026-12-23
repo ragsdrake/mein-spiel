@@ -8,12 +8,15 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import HausScene from '../components/haus/HausScene';
-import { BottomLine, TopLine } from '../components/haus/HausHud';
+import { MissionBanner } from '../components/haus/Auftraege';
+import { BottomLine, PuzzleButton, TopLine } from '../components/haus/HausHud';
 import { Album, Opening, StoryPopup } from '../components/haus/Stories';
 import BuildSheet from '../components/hud/BuildSheet';
 import { AdOverlay, NightSummaryToast, OfflinePopup, StarUpPopup } from '../components/hud/Popups';
+import Raetsel from '../components/raetsel/Raetsel';
 import { applyTempo } from '../game/config';
 import { HAUS_TEMPO, IMG } from '../game/haus/data';
+import { levelCap } from '../game/haus/herrichten';
 import { resetHaus } from '../game/haus/sim';
 import useSessionTracking from '../game/session';
 import useHotel from '../game/store';
@@ -43,8 +46,11 @@ function Game() {
         <HausScene {...view} />
         <View style={[styles.top, { paddingTop: safe.top }]} pointerEvents="box-none"><TopLine /></View>
         <View style={[styles.bottom, { paddingBottom: safe.bottom }]}><BottomLine openAlbum={() => setAlbum(true)} /></View>
+        <View style={[styles.puzzle, { bottom: BAR + safe.bottom + 14 }]} pointerEvents="box-none"><PuzzleButton /></View>
+        <MissionBanner top={safe.top + 52} />
         <NightSummaryToast />
         <BuildSheet />
+        <Raetsel width={w} height={win.height} safe={safe} />
         {album && <Album onClose={() => setAlbum(false)} />}
         <StoryPopup />
         <StarUpPopup />
@@ -70,8 +76,10 @@ export default function HausScreen() {
   useEffect(() => {
     const undo = applyTempo(HAUS_TEMPO);
     useUi.setState({ dollhouse: true });
+    // furniture decides how far a room can grow
+    useHotel.setState({ roomCap: (i) => levelCap(useHotel.getState().haus.renov, i) });
     setTempo(true);
-    return () => { undo(); useUi.setState({ dollhouse: false }); };
+    return () => { undo(); useUi.setState({ dollhouse: false, raetsel: false }); useHotel.setState({ roomCap: null }); };
   }, []);
   // first start, and again after "Spielstand zurücksetzen"
   useEffect(() => {
@@ -81,6 +89,7 @@ export default function HausScreen() {
     useUi.getState().closeSheet();
     useHotel.getState().hausStart();
   }, [loaded, ready]);
+  useEffect(() => { if (loaded && ready) useHotel.getState().hausOpen(); }, [loaded, ready]);
 
   return loaded && tempo && ready ? <Game /> : <View style={styles.page} />;
 }
@@ -89,5 +98,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#8f94a8', alignItems: 'center' },
   phone: { flex: 1, overflow: 'hidden', backgroundColor: '#b0b5c4' },
   top: { position: 'absolute', left: 0, right: 0, top: 0 },
+  puzzle: { position: 'absolute', right: 10 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#2a1a54' },
 });

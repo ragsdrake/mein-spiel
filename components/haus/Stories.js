@@ -38,8 +38,8 @@ export function Opening() {
         <Image source={FIGURES.sonnenschein} style={styles.big} resizeMode="contain" />
       </View>
       <Txt size={24} style={styles.center}>Das letzte Spukhotel</Txt>
-      <Txt size={16} color="#e6dcff" style={styles.center}>Niemand gruselt sich mehr. Die Monster sind völlig erschöpft und nur bei dir finden sie ihren Spuk wieder.</Txt>
-      <Txt size={16} color="#ffd9a8" style={styles.center}>Herr Sonnenschein will das Haus abreißen. Mit fünf Sternen ist es gerettet!</Txt>
+      <Txt size={16} color="#e6dcff" style={styles.center}>Die Monster sind völlig erschöpft. Nur bei dir finden sie ihren Spuk wieder.</Txt>
+      <Txt size={16} color="#ffd9a8" style={styles.center}>Aber Herr Sonnenschein hat alles grau gestrichen! Fang Irrlichter und bring die Farbe zurück.</Txt>
     </Card>
   );
 }

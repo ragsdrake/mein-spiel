@@ -13,7 +13,7 @@
 import { create } from 'zustand';
 import {
   BAR_VISIT_CHANCE, CLEAN_SECONDS_STAFF, DRINK_SECONDS, MAX_QUEUE, NIGHT_LENGTH_MIN, NIGHT_START_MIN,
-  ROOM_MAX_LEVEL, SERVE_SECONDS_STAFF, STAY_SECONDS, TIP_MULT, barStools, drinkPrice, roomPrice, roomUnlockCost,
+  ROOM_MAX_LEVEL, SERVE_SECONDS_STAFF, STAY_SECONDS, TIP_MULT, barStools, drinkPrice, roomPrice,
   roomUpgradeCost, spawnInterval, staffSpeed, starsFor,
 } from '../config';
 import { ITEM_POINTS, PAY_POINTS, currentEvent } from '../events';
@@ -24,6 +24,8 @@ import {
   BAR, BOO, EXIT, FIT, GATE, HEALED_BONUS, LOBBY, QUEUE, ROOMS, SERIES_MAX, SERIES_STEP, SPOOK, SPOTS, STORY_AT, VILLAIN,
   energyNeeded, guestPay, matchOf, traitsOf,
 } from './data';
+import { PRUEFER, SUCHE_GUT, auftragDone, describe, hidingPlace, warmth } from './auftraege';
+import { BED, ROOM_AREA, comfortOf, levelCap, stepsOf } from './herrichten';
 import { VILLAIN_LINES } from './stories';
 
 const HOTEL = 'nachtruh';
@@ -33,7 +35,7 @@ const CLEAN_TAP = 0.45;
 
 export const useHaus = create(() => ({
   guests: [], rooms: ROOMS.map(() => ({ dirty: false, taken: false })), items: [], floats: [],
-  drag: null, selected: null, series: 0, villain: null, spook: 0, story: null, hint: null, cleaner: null,
+  drag: null, selected: null, series: 0, villain: null, spook: 0, story: null, hint: null, cleaner: null, mission: null,
 }));
 
 const fresh = () => ({
@@ -41,7 +43,7 @@ const fresh = () => ({
   guests: new Map(), queue: [], occ: ROOMS.map(() => null), dirty: ROOMS.map(() => false), clean: ROOMS.map(() => 0),
   stools: BAR.stools.map(() => null), items: [], floats: [],
   cleaner: { x: LOBBY.idle[0], y: LOBBY.idle[1], alpha: 1, path: [], task: null, timer: 0, working: false },
-  villain: null, series: 0, drag: null, selected: null, spook: 0, idle: 0, changed: true,
+  villain: null, series: 0, drag: null, selected: null, spook: 0, idle: 0, mission: null, changed: true,
 });
 export const haus = fresh();
 
@@ -62,13 +64,14 @@ function sync() {
   haus.changed = false;
   useHaus.setState({
     guests: [...haus.guests.values()].map(g => ({
-      id: g.id, type: g.type, pose: g.pose, wishes: g.wishes, state: g.state, bubble: g.bubble, fit: g.fit,
+      id: g.id, type: g.type, pose: g.pose, wishes: g.wishes, state: g.state, bubble: g.bubble, fit: g.fit, vip: g.vip,
     })),
     rooms: ROOMS.map((_, i) => ({ dirty: haus.dirty[i], taken: Boolean(haus.occ[i]) })),
-    items: haus.items.map(({ id, kind, x, y }) => ({ id, kind, x, y })),
+    items: haus.items.map(({ id, kind, x, y, icon }) => ({ id, kind, x, y, icon })),
     floats: haus.floats.map(({ id, kind, text, x, y }) => ({ id, kind, text, x, y })),
     drag: haus.drag?.id ?? null, selected: haus.selected, series: haus.series, spook: haus.spook > 0,
     villain: haus.villain && { state: haus.villain.state, line: haus.villain.line },
+    mission: haus.mission && { art: haus.mission.art, uid: haus.mission.uid, taps: haus.mission.taps, left: Math.ceil(haus.mission.left ?? 0) },
     cleaner: hotelState().staff.cleaner ? { working: haus.cleaner.working } : null,
   });
   useSim.setState({ guestIds: [...haus.guests.keys()] });
@@ -134,9 +137,9 @@ function pickWishes(hs) {
   // the first two guests teach the rule: one clear answer each
   if (!store().haus.learned.ziehen && haus.spawned < 2) return [ROOMS[haus.spawned].traits[0]];
   const open = ROOMS.map((_, i) => i).filter(i => hs.rooms[i] > 0);
-  const locked = hs.rooms.findIndex(l => l === 0);
+  const locked = hs.rooms.findIndex((l, i) => l === 0 && stepsOf(store().haus.renov, ROOM_AREA[i]) === BED - 1);
   // now and then somebody asks for what the next room would offer
-  if (locked > 0 && store().coins >= roomUnlockCost(locked, def.pm) * 0.35 && Math.random() < 0.16) return [ROOMS[locked].traits[0]];
+  if (locked > 0 && Math.random() < 0.16) return [ROOMS[locked].traits[0]];
   const rich = open.filter(i => traitsOf(i, hs.rooms[i]).length > 1);
   if (rich.length && Math.random() < 0.15 + 0.09 * open.length) {
     const i = pick(rich);
@@ -201,6 +204,7 @@ export function assign(id, room, by = 'player') {
     const door = ROOMS[room].door;
     g.path = [[LOBBY.stairs[0], QUEUE[0][1] - 90], LOBBY.stairs, [door[0], door[1], true], ROOMS[room].bed];
   }
+  if (g.vip) inspected(g);
   store().stat('checkins');
   if (haus.selected === id) haus.selected = null;
   lineUp();
@@ -219,10 +223,11 @@ function boo(g, byPlayer) {
   const fit = FIT[g.fit];
   const base = roomPrice(hs.rooms[g.room] || 1, def.pm) * (1 + s.bonus('rooms', HOTEL));
   const [x, y] = ROOMS[g.room].bed;
-  g.paid = pay(g, base * fit.pay * (1 + g.series * SERIES_STEP) * (byPlayer ? BOO.pay : 1), x, y - 200);
+  g.paid = pay(g, base * comfortOf(s.haus.renov, g.room) * fit.pay * (1 + g.series * SERIES_STEP) * (byPlayer ? BOO.pay : 1), x, y - 200);
   addEnergy(fit.energy + (byPlayer ? BOO.energy : 0));
-  if (byPlayer) learn('buh');
+  if (byPlayer) { learn('buh'); s.stat('buh'); }
   if (g.fit === 'perfekt') {
+    s.stat('perfekt');
     const n = (s.haus.met[g.type] ?? 0) + 1;
     s.hausPatch(h => ({ met: { ...h.met, [g.type]: n } }));
     const part = STORY_AT.indexOf(n);
@@ -289,6 +294,7 @@ export function greatSpook() {
   haus.spook = 2.4;
   haus.idle = 0;
   learn('spuk');
+  s.stat('spuk');
   const reward = Math.max(SPOOK.minCoins * def.pm, s.totalIncomePerSecond() * SPOOK.incomeSeconds);
   const gain = s.earn(reward, HOTEL);
   float(540, 1000, gain, 'jackpot');
@@ -312,6 +318,69 @@ function updateVillain(dt) {
   const there = follow(v, dt, v.state === 'flieht' ? 300 : 190);
   if (there && v.state === 'kommt') { v.state = 'steht'; v.line = VILLAIN_LINES[store().haus.chases % VILLAIN_LINES.length]; touch(); }
   if (there && v.state === 'flieht') { haus.villain = null; touch(); }
+}
+
+// ─── requests: hot or cold, and the hotel inspector ─────────────────────────
+export function startMission(a) {
+  endMission();
+  haus.idle = 0;
+  if (a.art === 'suche') haus.mission = { art: 'suche', uid: a.uid, taps: 0, ...hidingPlace(hotelState().rooms) };
+  if (a.art === 'pruefer') {
+    const hs = hotelState();
+    // the last in line gives way to the inspector
+    if (haus.queue.length >= MAX_QUEUE) { const g = haus.guests.get(haus.queue.pop()); g.state = 'weg'; g.path = [EXIT]; }
+    spawn(hs);
+    const g = haus.guests.get(haus.queue.pop());
+    const open = ROOMS.map((_, i) => i).filter(i => hs.rooms[i] > 0);
+    const most = Math.max(...open.map(i => traitsOf(i, hs.rooms[i]).length));
+    const room = pick(open.filter(i => traitsOf(i, hs.rooms[i]).length === most));
+    g.type = 'graf'; g.vip = true; g.wishes = traitsOf(room, hs.rooms[room]).slice(0, 2);
+    haus.queue.unshift(g.id);
+    haus.mission = { art: 'pruefer', uid: a.uid, guest: g.id, left: PRUEFER.seconds };
+    lineUp();
+  }
+  touch();
+}
+export function endMission() {
+  const m = haus.mission;
+  haus.mission = null;
+  const g = m?.guest && haus.guests.get(m.guest);
+  if (g && haus.queue.includes(g.id)) {
+    haus.queue = haus.queue.filter(q => q !== g.id);
+    if (haus.drag?.id === g.id) haus.drag = null;
+    if (haus.selected === g.id) haus.selected = null;
+    g.state = 'weg'; g.path = [EXIT];
+    lineUp();
+  }
+  touch();
+}
+function inspected(g) {
+  const m = haus.mission;
+  if (m?.guest !== g.id) return;
+  haus.mission = null;
+  const [x, y] = ROOMS[g.room].bed;
+  if (g.fit === 'perfekt') store().auftragPatch(m.uid, { done: true });
+  float(x, y - 250, g.fit === 'perfekt' ? 'Prüfung bestanden!' : 'Unzumutbar! Durchgefallen.', g.fit === 'perfekt' ? 'perfekt' : 'naja');
+}
+/** A tap while something is hidden: how close was it? */
+function searchTap(x, y) {
+  const m = haus.mission, d = Math.hypot(x - m.x, y - m.y), [text, kind] = warmth(d);
+  m.taps++;
+  float(Math.max(150, Math.min(930, x)), y - 40, text, kind);
+  if (d < 95) {
+    store().auftragPatch(m.uid, { done: true, doppelt: m.taps <= SUCHE_GUT });
+    haus.items.push({ id: haus.nextId++, kind: 'tip', x: m.x, y: m.y, t: TIP_LIFE - 2, amount: 0, icon: describe(store().haus.auftraege.find(a => a.uid === m.uid)).icon });
+    haus.mission = null;
+  }
+  touch();
+}
+function updateMission(dt) {
+  const m = haus.mission;
+  if (m?.art !== 'pruefer') return;
+  const was = Math.ceil(m.left);
+  m.left -= dt;
+  if (Math.ceil(m.left) !== was) touch();
+  if (m.left <= 0) { const g = haus.guests.get(m.guest); if (g) float(g.x, g.y - 190, 'Zu langsam! Ich gehe.', 'naja'); endMission(); }
 }
 
 // ─── every frame ─────────────────────────────────────────────────────────────
@@ -389,7 +458,7 @@ function autoAssign(hs) {
   const lvl = hs.staff.reception;
   if (!lvl) return;
   const patience = Math.max(1, 5.2 - lvl * 0.9);
-  const g = haus.queue.map(id => haus.guests.get(id)).find(x => x.state === 'wartet' && x.waited > patience && haus.drag?.id !== x.id && haus.selected !== x.id);
+  const g = haus.queue.map(id => haus.guests.get(id)).find(x => x.state === 'wartet' && !x.vip && x.waited > patience && haus.drag?.id !== x.id && haus.selected !== x.id);
   if (!g) return;
   const score = { perfekt: 2, gut: 1, naja: 0 };
   const free = ROOMS.map((_, i) => i).filter(roomFree).sort((a, b) =>
@@ -440,8 +509,11 @@ function hintNow(hs) {
   const dirty = haus.dirty.findIndex((d, i) => d && haus.clean[i] <= 0);
   if (!L.putzen && dirty >= 0 && !hs.staff.cleaner) return wait('putzen', 1.2, { room: dirty });
   if (!L.bar && some('durst')) return wait('bar', 1.5, { guest: some('durst').id });
+  if (L.buh && L.putzen && !s.haus.level) return wait('raetsel', 0.6, {});
+  if (s.haus.licht > 0 && !Object.keys(s.haus.renov).length) return wait('herrichten', 0.4, {});
+  if (s.haus.level > 0 && !L.auftrag && s.haus.auftraege.some(a => auftragDone(a, s.stats))) return wait('auftrag', 1, {});
   if (!L.ausbau && L.putzen) {
-    const cheap = hs.rooms.findIndex((l, i) => l > 0 && l < ROOM_MAX_LEVEL && s.coins >= roomUpgradeCost(i, l, def.pm));
+    const cheap = hs.rooms.findIndex((l, i) => l > 0 && l < Math.min(ROOM_MAX_LEVEL, levelCap(s.haus.renov, i)) && s.coins >= roomUpgradeCost(i, l, def.pm));
     if (cheap >= 0) return wait('ausbau', 1.5, { room: cheap });
   }
   return null;
@@ -475,6 +547,7 @@ function stepOnce(dt) {
   autoAssign(hs);
   updateCleaner(dt, hs);
   updateVillain(dt);
+  updateMission(dt);
   haus.clean.forEach((t, r) => { if (t > 0) { haus.clean[r] = t - dt; if (haus.clean[r] <= 0) finishClean(r); } });
 
   haus.itemTimer -= dt;
@@ -549,6 +622,7 @@ export function drop(x, y) {
 export function tap(x, y) {
   haus.drag = null;
   touch();
+  if (haus.mission?.art === 'suche') { searchTap(x, y); return { done: 'suche' }; }
   const item = haus.items.filter(i => Math.hypot(i.x - x, i.y - 24 - y) < 75)
     .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   if (item) { collect(item); return { done: 'item' }; }
@@ -564,6 +638,7 @@ export function tap(x, y) {
     if (g && g.state === 'bereit') { boo(g, true); return { done: 'buh' }; }
     if (haus.selected && roomFree(r)) { assign(haus.selected, r); return { done: 'assign' }; }
     haus.selected = null;
+    if (hotelState().rooms[r] === 0) return { sheet: 'herrichten' };
     return { open: 'room', index: r };
   }
   if (inRect(BAR.rect, x, y)) return { open: 'bar' };
@@ -577,8 +652,7 @@ export function collect(item) {
   haus.items = haus.items.filter(i => i !== item);
   const s = store();
   if (item.kind === 'tip') {
-    float(item.x, item.y - 40, s.earn(item.amount, HOTEL), 'coin');
-    s.stat('tips');
+    if (item.amount) { float(item.x, item.y - 40, s.earn(item.amount, HOTEL), 'coin'); s.stat('tips'); }
   } else {
     s.eventAdd(ITEM_POINTS);
     float(item.x, item.y - 40, `+${ITEM_POINTS} ★`, 'info');

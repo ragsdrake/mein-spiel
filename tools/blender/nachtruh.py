@@ -10,6 +10,7 @@ from kit import *
 ap = argparse.ArgumentParser()
 ap.add_argument('mode', choices=['grey', 'final']); ap.add_argument('out'); ap.add_argument('--size', default='540x960')
 ap.add_argument('--samples', type=int); ap.add_argument('--crop'); ap.add_argument('--save'); ap.add_argument('--no-chars', action='store_true')
+ap.add_argument('--gruppen', action='store_true', help='statt des Bildes: Farbnummern je Raum und Herricht-Schritt (siehe schritte.py)')
 A = ap.parse_args()
 random.seed(7); R = random.uniform
 FRONT, BACK = -1.0, 1.0
@@ -436,7 +437,7 @@ def garden():
         def br(p, d, l, r, n):
             q = p + d * l; mid = (p + q) / 2 + V((rr.uniform(-.1, .1) * l, 0, rr.uniform(-.1, .1) * l)); c = bpy.data.curves.new('Ast', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = 1; c.bevel_resolution = 2; sp = c.splines.new('NURBS'); sp.points.add(2); sp.use_endpoint_u = True; sp.order_u = 3
             for i, (pt, w_) in enumerate(((p, r), (mid, r * 0.85), (q, r * 0.6))): sp.points[i].co = (*pt, 1); sp.points[i].radius = w_
-            link(bpy.data.objects.new('Ast', c), bk)
+            if min(abs(p.x), abs(q.x)) > 3.85 or max(p.z, q.z) < 0.4: link(bpy.data.objects.new('Ast', c), bk)  # nichts waechst durch die Hauswand
             if n: [br(q, (d + V((rr.uniform(-.95, .95), rr.uniform(-.3, .3), rr.uniform(-.15, .6)))).normalized(), l * rr.uniform(0.6, 0.8), r * 0.6, n - 1) for _ in range(3 if n > 2 else 2)]
         br(V((x, y, -0.1)), V((lean, 0, 1)).normalized(), 1.7 * s, 0.17 * s, 4)
     tree(-4.75, 1.2, 1.5, 0.10, 3); tree(4.75, 0.9, 1.25, -0.12, 8); tree(-6.0, 4, 1.9, 0.1, 5); tree(6.3, 4, 2.0, -0.1, 6)
@@ -458,7 +459,9 @@ def garden():
     for x, w_, h_ in ((-6.4, 0.9, 3.2), (-5.7, 0.6, 4.4), (-7.1, 0.6, 3.6), (6.9, 0.8, 3.4), (7.6, 0.55, 4.6)): box('Schloss', (w_, 0.1, h_), (x, 16.5, 1.4 + h_ / 2), cs, bevel=0); shape('Schlossdach', [(-w_ * 0.7, 0), (w_ * 0.7, 0), (0, 1.2)], 0.1, (x, 16.45, 1.4 + h_), cs, bevel=0); box('Fenster', (0.13, 0.05, 0.24), (x, 16.4, 0.9 + h_), wn, bevel=0)
 
 # ================================================================ Aufbau
-house(); reception(); bar(); gruft1(); gruft2(); mondschein(); spinnweben(); koenigsgruft(); turm(); garden()
+for bau in (house, reception, bar, gruft1, gruft2, mondschein, spinnweben, koenigsgruft, turm, garden):
+    vorher = set(bpy.data.objects); bau()
+    for o in set(bpy.data.objects) - vorher: o['bereich'] = bau.__name__
 if not A.no_chars:
     from figuren import populate
     populate(ROOMS)
@@ -476,4 +479,7 @@ if not GREY: sc.view_settings.exposure = 0.62
 W, H = map(int, A.size.split('x')); sc.render.resolution_x, sc.render.resolution_y = W, H
 if A.crop: r_ = sc.render; r_.use_border = r_.use_crop_to_border = True; r_.border_min_x, r_.border_max_x, r_.border_min_y, r_.border_max_y = map(float, A.crop.split(','))
 if A.save: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(A.save), compress=True)
+if A.gruppen:
+    from schritte import nummern
+    nummern()
 sc.render.filepath = os.path.abspath(A.out); bpy.ops.render.render(write_still=True)

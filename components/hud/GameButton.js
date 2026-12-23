@@ -8,6 +8,7 @@ export default function GameButton({ grad = 'green', disabled, onPress, style, c
   const colors = GRAD[disabled ? 'grey' : grad] ?? GRAD.green;
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
       hitSlop={hitSlop}

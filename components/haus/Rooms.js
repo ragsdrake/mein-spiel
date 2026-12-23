@@ -2,20 +2,21 @@
 
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import { ROOM_MAX_LEVEL, roomUnlockCost, roomUpgradeCost } from '../../game/config';
-import { fmt } from '../../game/format';
+import { STEINE } from '../../assets/haus/raetsel';
+import { ROOM_MAX_LEVEL, roomUpgradeCost } from '../../game/config';
 import { FIT, ROOMS, matchOf, traitsOf } from '../../game/haus/data';
+import { BED, ROOM_AREA, levelCap, stepsOf } from '../../game/haus/herrichten';
 import useHotel from '../../game/store';
 import Txt from '../hud/Txt';
 import { TraitIcon } from './Figures';
 
 export const Room = memo(function Room({ i, s, dirty, taken, wishes }) {
   const level = useHotel(st => st.hotels.nachtruh.rooms[i]);
-  const reachable = useHotel(st => i === 0 || st.hotels.nachtruh.rooms[i - 1] > 0);
-  const cost = level === 0 ? roomUnlockCost(i) : roomUpgradeCost(i, level);
-  const canPay = useHotel(st => st.coins >= cost) && level < ROOM_MAX_LEVEL;
+  const steps = useHotel(st => stepsOf(st.haus.renov, ROOM_AREA[i]));
+  const cap = useHotel(st => Math.min(ROOM_MAX_LEVEL, levelCap(st.haus.renov, i)));
+  const canPay = useHotel(st => st.coins >= roomUpgradeCost(i, level)) && level < cap;
   const [x0, y0, x1, y1] = ROOMS[i].rect;
   const box = { left: x0 * s, top: y0 * s, width: (x1 - x0) * s, height: (y1 - y0) * s };
   const fit = wishes && level > 0 && !taken && !dirty ? FIT[matchOf(wishes, i, level)] : null;
@@ -23,13 +24,11 @@ export const Room = memo(function Room({ i, s, dirty, taken, wishes }) {
   if (level === 0) {
     return (
       <View pointerEvents="none" style={[styles.room, styles.locked, box]}>
-        {reachable ? (
-          <View style={[styles.price, canPay && styles.priceOn]}>
-            <Icon name={canPay ? 'lock-open-variant' : 'lock'} size={18} color="#fff" />
-            <Txt size={16}>{fmt(cost)}</Txt>
-          </View>
-        ) : <Icon name="lock" size={26} color="rgba(255,255,255,0.65)" />}
-        {reachable && <View style={styles.tease}><TraitIcon trait={ROOMS[i].traits[0]} size={24} /></View>}
+        <View style={[styles.price, steps > 0 && styles.priceOn]}>
+          <Image source={STEINE.irrlicht} style={styles.wisp} />
+          <Txt size={15}>{steps}/{BED}</Txt>
+        </View>
+        {steps > 0 && <View style={styles.tease}><TraitIcon trait={ROOMS[i].traits[0]} size={24} /></View>}
       </View>
     );
   }
@@ -57,10 +56,11 @@ export const Room = memo(function Room({ i, s, dirty, taken, wishes }) {
 
 const styles = StyleSheet.create({
   room: { position: 'absolute', borderWidth: 3, borderColor: 'transparent', borderRadius: 6, zIndex: 3 },
-  locked: { backgroundColor: 'rgba(28, 20, 52, 0.62)', alignItems: 'center', justifyContent: 'center' },
+  wisp: { width: 22, height: 22 },
+  locked: { backgroundColor: 'rgba(28, 20, 52, 0.42)', alignItems: 'center', justifyContent: 'center' },
   no: { backgroundColor: 'rgba(28, 20, 52, 0.35)' },
   price: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#5a5478', borderRadius: 14, paddingHorizontal: 11, paddingVertical: 6 },
-  priceOn: { backgroundColor: '#1f9a4c' },
+  priceOn: { backgroundColor: '#12958a' },
   tease: { position: 'absolute', left: 3, top: 3, opacity: 0.8 },
   chips: { position: 'absolute', left: 2, top: 2, flexDirection: 'row', gap: 2 },
   level: {

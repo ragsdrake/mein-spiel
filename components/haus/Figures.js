@@ -55,7 +55,8 @@ export const Guest = memo(function Guest({ guest, s, scare, picked }) {
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.at, styles.above, { zIndex: picked ? 61 : 40 }, follow]}>
         {waiting && (
-          <View style={[styles.wish, picked && styles.wishOn]}>
+          <View style={[styles.wish, guest.vip && styles.vip, picked && styles.wishOn]}>
+            {guest.vip && <Icon name="clipboard-check" size={24} color="#c07a10" />}
             {guest.wishes.map(w => <TraitIcon key={w} trait={w} size={26} />)}
           </View>
         )}
@@ -103,6 +104,7 @@ const styles = StyleSheet.create({
   wish: {
     flexDirection: 'row', gap: 3, padding: 4, borderRadius: 20, backgroundColor: '#fff', borderWidth: 2, borderColor: '#2a1f48',
   },
+  vip: { marginLeft: 34, borderColor: '#f0b429', borderWidth: 3 },
   wishOn: { borderColor: '#ff8a2e', transform: [{ scale: 1.2 }] },
   call: {
     flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 2, borderColor: '#fff',

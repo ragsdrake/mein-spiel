@@ -22,6 +22,8 @@ import useHotel from '../../game/store';
 import useUi from '../../game/ui';
 import { showRewardedAd } from '../../game/ads';
 import { QUALITY } from '../../game/quality';
+import Auftraege from '../haus/Auftraege';
+import Herrichten from '../haus/Herrichten';
 import { EventTab } from './Events';
 import GameButton from './GameButton';
 import { C, GRAD } from './theme';
@@ -33,6 +35,7 @@ export const SHEETS = {
   ops:      { title: 'Betrieb',   icon: 'bell-ring' },
   staff:    { title: 'Personal',  icon: 'account-group' },
   quests:   { title: 'Aufträge',  icon: 'clipboard-check' },
+  herrichten: { title: 'Herrichten', icon: 'format-paint' },
   hotels:   { title: 'Hotels',    icon: 'map-marker-radius' },
   guests:   { title: 'Gäste',     icon: 'ghost' },
   shop:     { title: 'Kristall-Shop', icon: 'diamond-stone' },
@@ -241,7 +244,12 @@ function StaffTab() {
   });
 }
 
+/** The dollhouse has its own requests (game/haus/auftraege.js). */
 function QuestsTab() {
+  return useUi(s => s.dollhouse) ? <Auftraege /> : <CountingQuests />;
+}
+
+function CountingQuests() {
   const quests = useHotel(s => s.quests);
   const stats = useHotel(s => s.stats);
   const claim = useHotel(s => s.claimQuest);
@@ -453,7 +461,7 @@ function SettingsTab() {
 
 const TAB_VIEWS = {
   rooms: RoomsTab, ops: OpsTab, staff: StaffTab, quests: QuestsTab, hotels: HotelsTab,
-  guests: GuestsTab, shop: ShopTab, settings: SettingsTab, event: EventTab,
+  guests: GuestsTab, shop: ShopTab, settings: SettingsTab, event: EventTab, herrichten: Herrichten,
 };
 
 export default function BuildSheet() {

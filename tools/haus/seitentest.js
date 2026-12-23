@@ -22,7 +22,7 @@ const server = http.createServer((q, r) => {
   for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a[0] + (z[0] - a[0]) * i / 8, y: a[1] + (z[1] - a[1]) * i / 8 }] }); await p.waitForTimeout(20); }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(500); const gezogen = await f.getByText('Perfekt').count() > 0; await shot('0-gezogen');
   const close = async () => { await p.touchscreen.tap(195, 20); await p.waitForTimeout(350); };
-  for (const [l, n] of [['Zimmer', '1-zimmer'], ['Betrieb', '2-betrieb'], ['Kristall-Shop', '3-shop'], ['Einstellungen', '4-einstellungen']]) {
+  for (const [l, n] of [['Herrichten', '1-herrichten'], ['Betrieb', '2-betrieb'], ['Kristall-Shop', '3-shop'], ['Einstellungen', '4-einstellungen']]) {
     await f.getByLabel(l, { exact: true }).tap(); await p.waitForTimeout(500); await shot(n); if (n[0] !== '4') await close();
   }
   await f.getByText('Zurücksetzen', { exact: true }).tap(); await f.getByText('Ja, löschen').tap(); await p.waitForTimeout(900);

@@ -39,7 +39,7 @@ export const EXIT = [1190, 1886];
 export const VILLAIN = [838, 1892];
 /** Places for live-event collectibles and tips. */
 export const SPOTS = [[210, 440], [540, 440], [200, 1716], [430, 1600], [650, 1850], [960, 1850], [30, 1850], [330, 1722]];
-export const ATTRACTIONS = [[556, 1838], [380, 410], [855, 1800]];
+export const ATTRACTIONS = [[556, 1838], [380, 410], [750, 1770]];
 
 /** Traits a room offers at a level. */
 export const traitsOf = (room, level) => ROOMS[room].traits.filter((_, i) => level >= TRAIT_LEVELS[i]);
